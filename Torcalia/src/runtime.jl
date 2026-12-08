@@ -177,7 +177,7 @@ end
 function _mpi_init()
     # Initialize the MPI environment only if it has not been initialized yet (Required for ArgoDSM integration)
     if !MPI.Initialized()
-        MPI.Init_thread(MPI.THREAD_MULTIPLE)
+        MPI.Init(threadlevel = MPI.THREAD_MULTIPLE)
     else
         @warn "MPI is already initialized"
     end
@@ -232,7 +232,7 @@ Adds a task `item` with the specified `priority` to the `priority_queue`.
 function Base.push!(priority_queue::ConcurrentPriorityQueue{T}, item::T, priority::UInt) where T
     lock(priority_queue.lock)
     try
-        enqueue!(priority_queue.queue, item, priority)
+        push!(queue, item => priority)
     finally
         unlock(priority_queue.lock)
     end
@@ -246,7 +246,7 @@ Remove and return the highest-priority item, or nothing if `priority_queue` is e
 function _maybepopfirst!(priority_queue::ConcurrentPriorityQueue{T}) where T
     lock(priority_queue.lock)
     try
-        return isempty(priority_queue.queue) ? nothing : Some(dequeue!(priority_queue.queue))
+        return isempty(priority_queue.queue) ? nothing : Some(popfirst!(priority_queue.queue).first)
     finally
         unlock(priority_queue.lock)
     end
