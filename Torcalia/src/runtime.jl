@@ -149,7 +149,7 @@ function __init__()
     logger.init_logger(Logging.Debug)
  
     @debug "MPI module was successfully imported"
-    MPI.Init_thread(MPI.THREAD_MULTIPLE)
+    MPI.Init(threadlevel = MPI.THREAD_MULTIPLE)
     
     comm = MPI.Comm_dup(MPI.COMM_WORLD)
     ctx[] = MPIContext(comm, UInt(MPI.Comm_rank(comm)), UInt(MPI.Comm_size(comm)))
@@ -215,7 +215,7 @@ Adds a task `item` with the specified `priority` to the `priority_queue`.
 function Base.push!(priority_queue::ConcurrentPriorityQueue{T}, item::T, priority::UInt) where T
     lock(priority_queue.lock)
     try
-        enqueue!(priority_queue.queue, item, priority)
+        push!(queue, item => priority)
     finally
         unlock(priority_queue.lock)
     end
@@ -229,7 +229,7 @@ Remove and return the highest-priority item, or nothing if `priority_queue` is e
 function _maybepopfirst!(priority_queue::ConcurrentPriorityQueue{T}) where T
     lock(priority_queue.lock)
     try
-        return isempty(priority_queue.queue) ? nothing : Some(dequeue!(priority_queue.queue))
+        return isempty(priority_queue.queue) ? nothing : Some(popfirst!(priority_queue.queue).first)
     finally
         unlock(priority_queue.lock)
     end
