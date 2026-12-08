@@ -523,7 +523,7 @@ function submit(
     if !_has_dependencies
         ctx[].rank == node ? enqueue(task[:level], task) : begin
             task[:type] = "enqueue"
-            MPI.send(task, ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
+            _send(task, ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
         end
     else
         task[:node] = node
@@ -823,7 +823,7 @@ function handle_completed_task(task::Dict{Symbol, Any})
 
                 if task[:deps][] == 0
                     ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                task[:type] = "enqueue"; MPI.send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
+                                task[:type] = "enqueue"; _send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                             end
                 end
             end
@@ -845,7 +845,7 @@ function handle_completed_task(task::Dict{Symbol, Any})
 
                 if task[:deps][] == 0
                     ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                task[:type] = "enqueue"; MPI.send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
+                                task[:type] = "enqueue"; _send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                             end
                 end
             end
@@ -856,7 +856,7 @@ function handle_completed_task(task::Dict{Symbol, Any})
         
         Base.filter!(((k,_),) -> k in (:type, :mytask, :out, :start_t, :end_t), task)
         
-        MPI.send(task, ctx[].comm; dest = dest, tag = TORCALIA_MANAGER_TAG)
+        _send(task, ctx[].comm; dest = dest, tag = TORCALIA_MANAGER_TAG)
     end
 end
 
@@ -904,7 +904,7 @@ function steal()::Dict{Symbol, Any}
     for node in Base.filter(x -> x != ctx[].rank, 0:ctx[].num_procs - 1)
         torcalia_terminate_flag && return task
 
-        MPI.send(request, ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
+        _send(request, ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
 
         flag = false
         
@@ -988,7 +988,7 @@ function manager_thread()
                     
                     if task[:deps][] == 0
                         ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                    task[:type] = "enqueue"; MPI.send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
+                                    task[:type] = "enqueue"; _send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                                 end
                     end
                 end
@@ -1015,7 +1015,7 @@ function manager_thread()
                     task
                 end
 
-                MPI.send(t, ctx[].comm; dest = status.source, tag = TORCALIA_STEAL_RESPONSE_TAG)
+                _send(t, ctx[].comm; dest = status.source, tag = TORCALIA_STEAL_RESPONSE_TAG)
             end
 
             "enable_stealing" => begin
@@ -1187,6 +1187,21 @@ function wait_tasks_dispatch_loop()
 end
 
 """
+    _send(obj, comm::MPI.Comm; dest::Integer, tag::Integer)
+
+Sends the serialized `obj` to process `dest` of `comm`.
+"""
+function _send(obj, comm::MPI.Comm; dest::Integer, tag::Integer)
+    req = MPI.isend(obj, comm; dest = dest, tag = tag)
+
+    while !MPI.Test(req)
+        yield()
+    end
+
+    nothing
+end
+
+"""
     wait(tasks::Union{Vector{Future}, Future, Nothing} = nothing; return_completed::Bool = false)
 
 Waits for the specified tasks to complete.
@@ -1296,7 +1311,7 @@ Sends a termination signal to the manager thread of each remote MPI node, initat
 This function is called from the main thread of the master node (MPI rank 0).
 """
 function _terminate_nodes() 
-    foreach(node -> MPI.send(Dict(:type => "terminate"), ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG), 1:(ctx[].num_procs - 1))
+    foreach(node -> _send(Dict(:type => "terminate"), ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG), 1:(ctx[].num_procs - 1))
 
     nothing
 end
@@ -1309,7 +1324,7 @@ Sends a termination signal to the manager thread of each remote MPI process.
 This function is called from the main thread of the master node (MPI rank 0).
 """
 function _terminate_manager_threads()
-    foreach(node -> MPI.send(Dict(:type => "exit"), ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG), 1:(ctx[].num_procs - 1))
+    foreach(node -> _send(Dict(:type => "exit"), ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG), 1:(ctx[].num_procs - 1))
 
     nothing
 end
@@ -1322,7 +1337,7 @@ Sends a termination signal to the manager thread of the master node (MPI rank 0)
 This function is called by the manager thread of MPI rank 1 immediately after receiving a termination signal from the master node.
 """
 function _notify_master_manager_thread()
-    MPI.send(Dict(:type => "exit"), ctx[].comm; dest = 0, tag = TORCALIA_MANAGER_TAG)
+    _send(Dict(:type => "exit"), ctx[].comm; dest = 0, tag = TORCALIA_MANAGER_TAG)
 
     nothing
 end
@@ -2620,7 +2635,7 @@ function add_worker(; num_procs::Int = 1, weights::Union{Vector{Int}, Nothing} =
             msg_dict = Dict(:type => message)
 
             # Set the state (enabled/disabled) of the stealing mechanism on the newly added nodes 
-            foreach(node -> MPI.send(msg_dict, ctx[].comm; dest = Int(node), tag = TORCALIA_MANAGER_TAG), (ctx[].num_procs - num_procs):(ctx[].num_procs - 1))
+            foreach(node -> _send(msg_dict, ctx[].comm; dest = Int(node), tag = TORCALIA_MANAGER_TAG), (ctx[].num_procs - num_procs):(ctx[].num_procs - 1))
             
             # Configure the scheduling policy on the newly added nodes
             tasks = [submit(_set_policy, TORCALIA_DISTRIBUTION_POLICY[], node_weights[]; node = Int(node), counted = false, 
@@ -2715,7 +2730,7 @@ function remove_worker(; node_id::Int)
     task_execution_stats .+= result(task)
 
     # Trigger the specified node to initiate its shutdown
-    MPI.send(Dict(:type => "remove"), ctx[].comm; dest = node_id, tag = TORCALIA_MANAGER_TAG)
+    _send(Dict(:type => "remove"), ctx[].comm; dest = node_id, tag = TORCALIA_MANAGER_TAG)
 
     tasks = [submit(_split_comm, node_id; node = Int(node), priority = TaskPriority.high, counted = false, forced_node = true) 
                     for node in 0:ctx[].num_procs - 1 if node != node_id]
