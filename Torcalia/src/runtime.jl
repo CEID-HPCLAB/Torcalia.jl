@@ -586,7 +586,7 @@ function create_cb_task(
     parent = _torcalia_tls_get_curr_task()
     Threads.atomic_add!(parent[:deps], UInt(1)) 
 
-    Dict(
+    cb_task = Dict{Symbol, Any}(
         :f => f,
         :callback => nothing,
         :counted => counted,
@@ -603,6 +603,10 @@ function create_cb_task(
         :args => (),
         :kwargs => NamedTuple()
     )   
+
+    cb_task[:mytask] = UInt(pointer_from_objref(cb_task))
+
+    cb_task
 end
 
 """
@@ -1218,7 +1222,7 @@ function _waitall(return_completed::Bool)
 
     _torcalia_tls_set_curr_task(main_task)
 
-    return_completed ? [unsafe_pointer_to_objref(Ptr{UInt}(task[:myfuture])) for task in main_task[:completed]] : nothing
+    return_completed ? [unsafe_pointer_to_objref(Ptr{UInt}(task[:myfuture])) for task in main_task[:completed] if haskey(task, :myfuture)] : nothing
 end
 
 """
