@@ -11,11 +11,14 @@
 
 # Torcalia.jl: An MPI-based Runtime System for Asynchronous Task Parallelism in Julia
 
+[![CI](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml)
+[![Examples](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml)
+[![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)<br>
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.24469593.svg)](https://doi.org/10.5281/zenodo.24469593)
 [![Release](https://img.shields.io/github/v/release/CEID-HPCLAB/Torcalia.jl?color=orange)](https://github.com/CEID-HPCLAB/Torcalia.jl/releases/tag/v0.1.0)
 [![License](https://img.shields.io/badge/License-MIT-FFDEAD)](https://opensource.org/licenses/MIT)<br>
-[![Julia](https://img.shields.io/badge/Julia-1.12-purple?logo=julia&logoColor=white)](https://julialang.org)
+[![Julia](https://img.shields.io/badge/Julia-1.11%20%7C%201.12-purple?logo=julia&logoColor=white)](https://julialang.org)
 ![HPC](https://img.shields.io/badge/High--Performance%20Computing-HPC-green)
 ![AMT](https://img.shields.io/badge/Parallel%20Programming-AMT-00599C)
 
@@ -35,6 +38,7 @@ By combining intra-node **work sharing** with inter-node **work stealing**, Torc
   - [ArgoDSM Integration](#argodsm-integration)
   - [Quick Start](#quick-start)
   - [Testing](#testing)
+  - [Test Suite and Continuous Integration](#test-suite-and-continuous-integration)
 - [Software Architecture](#software-architecture)
   - [Execution Model](#execution-model)
   - [Task Scheduling](#task-scheduling)
@@ -458,6 +462,42 @@ Torcalia [node 0]: created = 8, executed = 4, stole = 0, stolen = 0, steal_attem
 Torcalia [node 1]: created = 0, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
 Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s
 ```
+
+### Test Suite and Continuous Integration
+
+`Torcalia` ships with an automated test suite in [`Torcalia/test`](./Torcalia/test). Because the runtime engine is initialized once per process and its behavior depends on the number of MPI processes and Julia threads, the test driver ([`runtests.jl`](./Torcalia/test/runtests.jl)) launches each test suite as a separate MPI job (via the `mpiexec` provided by [MPI.jl](https://github.com/JuliaParallel/MPI.jl)) under several configurations:
+
+| Suite | Coverage |
+|:-----:|:--------:|
+| [`unit.jl`](./Torcalia/test/suites/unit.jl) | Public API, configuration, thread-safe priority queue, scheduling-policy parsing, task assignment, logger (single process, runtime not launched) |
+| [`tasks.jl`](./Torcalia/test/suites/tasks.jl) | Task submission and synchronization, positional/keyword arguments, data dependencies (task DAGs), nested parallelism, callbacks, task priorities |
+| [`skeletons.jl`](./Torcalia/test/suites/skeletons.jl) | `map`, `starmap`, `reduce`, `mapReduce`, `filter`, `mapPairs`, `mapPairsReduce`, `scan`, `map_async`, `starmap_async` |
+| [`distributed.jl`](./Torcalia/test/suites/distributed.jl) | Task placement, scheduling policies (Round-Robin, Local, Random, WRR, user-defined), work stealing, SPMD execution, MPI interoperability, MPI shared-memory windows |
+
+To run the complete test suite, execute the following command from the repository root:
+```bash
+julia --project=Torcalia -e 'using Pkg; Pkg.test()'
+```
+
+By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, and `2x3` configurations (`<MPI processes>x<threads per process>`). The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
+```bash
+TORCALIA_TEST_CONFIGS="2x2,4x2" TORCALIA_TEST_SUITES="tasks,distributed" TORCALIA_TEST_TIMEOUT=600 \
+  julia --project=Torcalia -e 'using Pkg; Pkg.test()'
+```
+
+All examples can also be executed (each with the number of MPI processes and threads stated in its header) with:
+```bash
+julia --project=Torcalia examples/run_examples.jl [--max-procs N] [name filters...]
+```
+
+The test suite is continuously validated on the following platforms:
+
+| Operating system | Julia | MPI implementation |
+|:----------------:|:-----:|:------------------:|
+| Linux (Ubuntu, x86-64) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
+| macOS (Apple Silicon) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
+
+The test suite runs automatically on GitHub Actions ([`CI.yml`](./.github/workflows/CI.yml)) for Julia `1.11` and `1.12` on Linux and macOS on every push and pull request, and the code coverage is reported to Codecov. All examples are executed by the [`Examples.yml`](./.github/workflows/Examples.yml) workflow.
 
 ## Software Architecture
 
@@ -3317,10 +3357,13 @@ Torcalia.jl/
 ├── ArgoDSM/
 │   └── build.sh                   # Script for building and configuring ArgoDSM
 │
-└── Torcalia/                      # Core implementation of Torcalia
-    ├── src/                       # Source code
-    │   └── argodsm/               # Julia bindings for ArgoDSM
-    └── Project.toml               # Package dependencies
+├── Torcalia/                      # Core implementation of Torcalia
+│   ├── src/                       # Source code
+│   │   └── argodsm/               # Julia bindings for ArgoDSM
+│   ├── test/                      # Test suite (test driver and MPI test suites)
+│   └── Project.toml               # Package dependencies
+│
+└── .github/workflows/             # Continuous integration (tests, examples, coverage, CompatHelper)
 ```
 
 ## Planned Features
