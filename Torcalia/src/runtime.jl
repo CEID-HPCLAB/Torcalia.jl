@@ -515,18 +515,20 @@ function submit(
     
     push!(node_created_tasks, task_f)
 
+    task[:node] = node
+
+    Threads.atomic_add!(task[:deps], UInt(1))
+
     # Identify whether the task has data dependencies to enforce execution order
-    _has_dependencies = _capture_args_deps(task)
+    _capture_args_deps(task)
 
     # If the task has no dependencies, enqueue it for execution on the assigned node
     # Otherwise, it will be enqueued for execution once its dependencies are resolved
-    if !_has_dependencies
+    if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
         ctx[].rank == node ? enqueue(task[:level], task) : begin
             task[:type] = "enqueue"
             _send(task, ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
         end
-    else
-        task[:node] = node
     end
 
     task_f
@@ -816,12 +818,10 @@ function handle_completed_task(task::Dict{Symbol, Any})
             
             !isnothing(native_task[:callback]) ? exec_task_callback(native_task) : nothing
 
-            native_task[:state] = completed
+            lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
 
             for task in native_task[:dependent]
-                Threads.atomic_sub!(task[:deps], UInt(1))
-
-                if task[:deps][] == 0
+                if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
                     ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
                                 task[:type] = "enqueue"; _send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                             end
@@ -841,9 +841,7 @@ function handle_completed_task(task::Dict{Symbol, Any})
             lock(completed_tasks_lock); task[:state] = completed; unlock(completed_tasks_lock)
 
             for task in task[:dependent]
-                Threads.atomic_sub!(task[:deps], UInt(1))
-
-                if task[:deps][] == 0
+                if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
                     ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
                                 task[:type] = "enqueue"; _send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                             end
@@ -969,7 +967,7 @@ function manager_thread()
                 native_task = unsafe_pointer_to_objref(Ptr{UInt}(task[:mytask]))
                 
                 native_task[:out] = task[:out]
-                native_task[:state] = completed
+                lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
                 
                 native_task[:start_t] = task[:start_t]; native_task[:end_t] = task[:end_t]
                 
@@ -984,9 +982,7 @@ function manager_thread()
 
                 # If the task has dependent tasks, decrement their dependency counters and enqueue them for execution if their counters reach zero
                 for task in native_task[:dependent]
-                    Threads.atomic_sub!(task[:deps], UInt(1))
-                    
-                    if task[:deps][] == 0
+                    if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
                         ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
                                     task[:type] = "enqueue"; _send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                                 end
