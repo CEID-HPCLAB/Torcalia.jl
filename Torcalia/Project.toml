@@ -1,6 +1,6 @@
 name = "Torcalia"
 uuid = "16cf1e7d-f62f-4567-909e-e9838ca534eb"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Sofosss <argsofos.1@gmail.com>"]
 
 [deps]
