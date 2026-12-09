@@ -64,6 +64,16 @@ const SELECTED = let s = get(ENV, "TORCALIA_TEST_SUITES", "")
 end
 
 """
+    threads_flag(nthreads::Int)::String
+
+Returns the value of the `--threads` option for `nthreads` threads per process.
+
+Julia >= 1.12 starts one interactive thread by default, which Torcalia does not support,
+so it is explicitly disabled (`N,0`). Earlier versions start no interactive threads by default (`N`).
+"""
+threads_flag(nthreads::Int)::String = VERSION >= v"1.12" ? "$nthreads,0" : "$nthreads"
+
+"""
     run_suite(file::AbstractString, nprocs::Int, nthreads::Int)::Bool
 
 Launches `suites/file` with `nprocs` MPI processes and `nthreads` Julia threads per process
@@ -73,7 +83,7 @@ Launches `suites/file` with `nprocs` MPI processes and `nthreads` Julia threads 
 function run_suite(file::AbstractString, nprocs::Int, nthreads::Int)::Bool
     path = joinpath(SUITES_DIR, file)
 
-    julia = `$(Base.julia_cmd()) --startup-file=no --project=$PROJECT --threads=$nthreads,0 $path`
+    julia = `$(Base.julia_cmd()) --startup-file=no --project=$PROJECT --threads=$(threads_flag(nthreads)) $path`
     cmd = `$(MPI.mpiexec()) -n $nprocs $julia`
 
     cmd = addenv(cmd, "JULIA_NUM_THREADS" => string(nthreads),

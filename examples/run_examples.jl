@@ -84,6 +84,14 @@ function run_config(path::AbstractString)::Tuple{Int, Int}
 end
 
 """
+    threads_flag(nthreads::Int)::String
+
+Returns the value of the `--threads` option for `nthreads` threads per process
+(`N,0` for Julia >= 1.12, which starts one interactive thread by default, and `N` otherwise).
+"""
+threads_flag(nthreads::Int)::String = VERSION >= v"1.12" ? "$nthreads,0" : "$nthreads"
+
+"""
     main(args::Vector{String})::Bool
 
 Runs the selected examples and prints a summary. Returns `true` if no example failed or timed out.
@@ -110,7 +118,7 @@ function main(args::Vector{String})::Bool
         np, nt = run_config(joinpath(EXAMPLES_DIR, ex))
         np = min(np, max_procs)
 
-        julia = `$(Base.julia_cmd()) --startup-file=no --project=$project --threads=$nt,0 $(basename(ex))`
+        julia = `$(Base.julia_cmd()) --startup-file=no --project=$project --threads=$(threads_flag(nt)) $(basename(ex))`
         cmd = Cmd(`$(MPI.mpiexec()) -n $np $julia`; dir = dirname(joinpath(EXAMPLES_DIR, ex)))
 
         println("\n", "="^80, "\n▶ $ex  (MPI processes = $np, threads = $nt)\n", "="^80); flush(stdout)
