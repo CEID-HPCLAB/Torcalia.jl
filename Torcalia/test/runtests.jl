@@ -59,8 +59,10 @@ const SERIAL_SUITES = ["unit.jl"]
 
 const RUNTIME_SUITES = ["tasks.jl", "skeletons.jl", "distributed.jl"]
 
+const MULTIPROCESS_SUITES = ["workers.jl"]
+
 const SELECTED = let s = get(ENV, "TORCALIA_TEST_SUITES", "")
-    isempty(strip(s)) ? vcat(SERIAL_SUITES, RUNTIME_SUITES) : [endswith(x, ".jl") ? x : x * ".jl" for x in strip.(split(s, ','))]
+    isempty(strip(s)) ? vcat(SERIAL_SUITES, RUNTIME_SUITES, MULTIPROCESS_SUITES) : [endswith(x, ".jl") ? x : x * ".jl" for x in strip.(split(s, ','))]
 end
 
 """
@@ -122,6 +124,14 @@ end
 
     for (np, nt) in CONFIGS, file in RUNTIME_SUITES
         file in SELECTED || continue
+        
+        @testset "$file [np = $np, threads = $nt]" begin
+            @test run_suite(file, np, nt)
+        end
+    end
+
+    for (np, nt) in CONFIGS, file in MULTIPROCESS_SUITES
+        (file in SELECTED && np > 1) || continue
         
         @testset "$file [np = $np, threads = $nt]" begin
             @test run_suite(file, np, nt)
