@@ -232,7 +232,7 @@ Adds a task `item` with the specified `priority` to the `priority_queue`.
 function Base.push!(priority_queue::ConcurrentPriorityQueue{T}, item::T, priority::UInt) where T
     lock(priority_queue.lock)
     try
-        push!(queue, item => priority)
+        push!(priority_queue.queue, item => priority)
     finally
         unlock(priority_queue.lock)
     end
@@ -2602,12 +2602,20 @@ function add_worker(; num_procs::Int = 1, weights::Union{Vector{Int}, Nothing} =
 
         MPI.Barrier(ctx[].comm)
 
+        julia_cmd = Base.julia_cmd()
+        project = Base.active_project()
+
+        spawn_args = String[
+            julia_cmd.exec[2:end]...,
+            "--threads=$threads",
+            (isnothing(project) ? String[] : ["--project=$project"])...,
+            PROGRAM_FILE,
+            ARGS...
+        ]
+
         intercomm = MPI.Comm_spawn(
-                    joinpath(Sys.BINDIR, "julia"),
-                    [
-                        "--threads=$threads",
-                        PROGRAM_FILE
-                    ],
+                    julia_cmd.exec[1],
+                    spawn_args,
                     num_procs,
                     ctx[].comm
                 )
