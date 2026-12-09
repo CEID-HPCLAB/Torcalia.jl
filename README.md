@@ -96,6 +96,7 @@ By combining intra-node **work sharing** with inter-node **work stealing**, Torc
     - [Slurm](#slurm)
 - [Repository Layout](#repository-layout)
 - [Planned Features](#planned-features)
+- [Citation](#citation)
 - [Acknowledgments](#acknowledgments)
 - [Contact](#contact) 
 - [References](#references)
@@ -3374,6 +3375,22 @@ Torcalia.jl/
 - [ ] Implement automatic elastic resource management, dynamically scaling computational resources at runtime without user intervention
 - [ ] Implement fault-tolerance mechanisms
 - [ ] Improve the work-stealing mechanism to optimize task redistribution across MPI nodes
+
+## Citation
+
+If you use `Torcalia.jl` in your work, please cite our [preprint](https://arxiv.org/abs/2611.30776):
+
+```bibtex
+@misc{sofotasios2026torcalia,
+  title         = {Torcalia.jl: An MPI-based Runtime System for Asynchronous Task Parallelism in Julia},
+  author        = {Sofotasios, Argiris and Metaxakis, Dimitris and Stylios, Chrysostomos and Hadjidoukas, Panagiotis},
+  publisher     = {arXiv},
+  year          = {2026},
+  eprint        = {2611.30776},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.2611.30776},
+}
+```
 
 ## Acknowledgments
 
