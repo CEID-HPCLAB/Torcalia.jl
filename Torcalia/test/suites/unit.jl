@@ -1,0 +1,190 @@
+#=
+ * ==================================================================================
+ * Torcalia.jl — An MPI-based Runtime System for Asynchronous Task Parallelism in Julia
+ * ==================================================================================
+ * This file is part of Torcalia, an MPI-based runtime system for asynchronous
+ * many task (AMT) parallelism in Julia across both shared and distributed memory
+ * platforms, developed at the High Performance Computing Laboratory (HPCLAB)
+ * at the Computer Engineering & Informatics Department (CEID),
+ * University of Patras, Greece.
+ *
+ * Repository: https://github.com/CEID-HPCLAB/Torcalia.jl
+ *
+ * Authors: Argiris Sofotasios (CEID-HPCLAB)
+ * License: MIT License — see the LICENSE file in the repository root.
+ * ==================================================================================
+=#
+
+"""
+Unit tests for components that do not require the runtime engine to be launched.
+
+Executed on a single MPI process.
+"""
+
+using Test
+using Logging
+
+import Torcalia as Torc
+
+const RT = Torc.runtime
+
+@testset "Torcalia unit tests" begin
+
+    @testset "public API" begin
+        for name in (:add_worker, :filter, :get, :gettime, :init, :input, :kw_input, :map, :mapReduce,
+                     :mapPairs, :mapPairsReduce, :map_async, :ready, :reduce, :remove_worker, :result,
+                     :scan, :set_logger_level, :shw_alloc, :spmd, :starmap, :starmap_async, :submit,
+                     :submit_wait, :Future, :TaskPriority, :TaskPriorityLevel)
+            @test isdefined(Torc, name)
+        end
+
+        for name in (:node_id, :num_nodes, :num_local_workers, :num_workers, :worker_local_id, :worker_id,
+                     :enable_stealing, :disable_stealing, :is_stealing_enabled,
+                     :set_scheduling_policy, :get_scheduling_policy)
+            @test isdefined(Torc, name)
+        end
+    end
+
+    @testset "runtime context (single process)" begin
+        @test Torc.node_id() == 0
+        @test Torc.num_nodes() == 1
+        
+        @test Torc.num_local_workers() == Threads.nthreads()
+        @test Torc.num_workers() == Threads.nthreads()
+        @test RT.TORCALIA_USE_MANAGER[] == false
+        @test length(RT.torcalia_queue) == RT.config.TORCALIA_QUEUE_LEVELS
+    end
+
+    @testset "configuration constants" begin
+        cfg = RT.config
+        
+        @test cfg.TORCALIA_MANAGER_TAG != cfg.TORCALIA_STEAL_RESPONSE_TAG
+        @test cfg.TORCALIA_TASK_YIELDTIME > 0
+        @test cfg.TORCALIA_QUEUE_LEVELS >= 1
+    end
+
+    @testset "task priorities" begin
+        P = Torc.TaskPriority
+        
+        @test P.low isa Torc.TaskPriorityLevel
+        @test (P.low.level, P.medium.level, P.high.level) == (:low, :medium, :high)
+        @test P.low.val < P.medium.val < P.high.val
+    end
+
+    @testset "ConcurrentPriorityQueue" begin
+        q = RT.ConcurrentPriorityQueue{String}()
+        
+        @test isempty(q)
+        @test RT._maybepopfirst!(q) === nothing
+
+        push!(q, "low", UInt(1)); push!(q, "high", UInt(3)); push!(q, "medium", UInt(2))
+        
+        @test !isempty(q)
+        @test something(RT._maybepopfirst!(q)) == "high"
+        @test something(RT._maybepopfirst!(q)) == "medium"
+        @test something(RT._maybepopfirst!(q)) == "low"
+        @test isempty(q)
+
+        n = 2_000
+        q = RT.ConcurrentPriorityQueue{Int}()
+        
+        Threads.@threads for i in 1:n
+            push!(q, i, UInt(i % 3 + 1))
+        end
+
+        popped = Threads.Atomic{Int}(0)
+        seen = zeros(Int, n)
+        
+        Threads.@threads for _ in 1:Threads.nthreads()
+            while (item = RT._maybepopfirst!(q)) !== nothing
+                seen[something(item)] += 1
+                Threads.atomic_add!(popped, 1)
+            end
+        end
+        
+        @test popped[] == n
+        @test all(==(1), seen)
+        @test isempty(q)
+    end
+
+    @testset "distribution policy parsing" begin
+        @test RT._parse_policy("ROUND_ROBIN") == RT.ROUND_ROBIN
+        @test RT._parse_policy("  local ")    == RT.LOCAL
+        @test RT._parse_policy("random")      == RT.RANDOM
+        @test RT._parse_policy(:WRR)          == RT.WRR
+        @test RT._parse_policy(:LOCAL)        == RT.LOCAL
+
+        @test (@test_logs (:warn, r"Invalid task distribution policy") RT._parse_policy("FIFO")) == RT.ROUND_ROBIN
+        @test (@test_logs (:warn, r"Invalid task distribution policy") RT._parse_policy(:nope)) == RT.ROUND_ROBIN
+
+        @test Torc.get_scheduling_policy() == RT.ROUND_ROBIN
+
+        RT._set_policy(RT.WRR, [1, 2, 3])
+        
+        @test RT.TORCALIA_DISTRIBUTION_POLICY[] == RT.WRR
+        @test RT.node_weights[] == [1, 2, 3]
+        @test RT.node_weights_cumsum[] == [1, 3, 6]
+        
+        RT._set_policy(RT.ROUND_ROBIN, nothing)
+        
+        @test Torc.get_scheduling_policy() == RT.ROUND_ROBIN
+    end
+
+    @testset "task assignment (single process)" begin
+        for policy in (RT.ROUND_ROBIN, RT.LOCAL, RT.RANDOM)
+            @test all(_ -> RT._assign_task(policy) == 0, 1:10)
+        end
+        
+        @test RT._assign_task(() -> 0) == 0
+        @test RT._assign_task((x -> x - 1, 1)) == 0
+
+        @test (@test_logs (:warn, r"invalid value") RT._assign_task(() -> 42)) == 0
+        @test (@test_logs (:warn, r"not a function") RT._assign_task((42, 1))) == 0
+        @test (@test_logs (:warn, r"threw an exception") RT._assign_task((x -> error("boom"), 1))) == 0
+    end
+
+    @testset "work stealing flag" begin
+        @test Torc.is_stealing_enabled() == false
+    end
+
+    @testset "Future accessors" begin
+        f = Torc.Future(Dict{Symbol, Any}(:args => (1, 2), :kwargs => (c = 3,), :out => 42))
+        
+        @test Torc.input(f) == (1, 2)
+        @test Torc.kw_input(f) == (c = 3,)
+        @test Torc.result(f) == 42
+    end
+
+    @testset "timing statistics" begin
+        t1 = Torc.gettime(); sleep(0.01); t2 = Torc.gettime()
+        
+        @test t1 isa Float64
+        @test t2 - t1 >= 0.009
+
+        pending = RT.ConcurrentQueue{UInt}(); exec = RT.ConcurrentQueue{UInt}()
+        
+        for (p, e) in ((10, 1), (20, 2), (30, 3))
+            push!(pending, UInt(p)); push!(exec, UInt(e))
+        end
+        
+        (psum, pcnt), (esum, ecnt) = RT._agg_time_stats(pending, exec)
+        
+        @test (psum, pcnt) == (60, 3)
+        @test (esum, ecnt) == (6, 3)
+    end
+
+    @testset "logger" begin
+        Torc.set_logger_level(Logging.Warn)
+        @test current_logger().min_level == Logging.Warn
+        
+        Torc.set_logger_level(Logging.Debug)
+        @test current_logger().min_level == Logging.Debug
+    end
+
+    @testset "invalid node in submit" begin
+        with_logger(NullLogger()) do
+            @test_throws ArgumentError Torc.submit(identity, 1; node = 7)
+            @test_throws ArgumentError Torc.submit(identity, 1; node = -5)
+        end
+    end
+end

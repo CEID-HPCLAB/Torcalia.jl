@@ -1,0 +1,245 @@
+#=
+ * ==================================================================================
+ * Torcalia.jl — An MPI-based Runtime System for Asynchronous Task Parallelism in Julia
+ * ==================================================================================
+ * This file is part of Torcalia, an MPI-based runtime system for asynchronous
+ * many task (AMT) parallelism in Julia across both shared and distributed memory
+ * platforms, developed at the High Performance Computing Laboratory (HPCLAB)
+ * at the Computer Engineering & Informatics Department (CEID),
+ * University of Patras, Greece.
+ *
+ * Repository: https://github.com/CEID-HPCLAB/Torcalia.jl
+ *
+ * Authors: Argiris Sofotasios (CEID-HPCLAB)
+ * License: MIT License — see the LICENSE file in the repository root.
+ * ==================================================================================
+=#
+
+"""
+Task-management tests: submission, synchronization, arguments, data dependencies,
+nested parallelism, callbacks, and priorities.
+"""
+
+include("common.jl")
+
+double(x::Int)::Int = 2x
+square_of(f::Torc.Future)::Int = Torc.result(f)^2
+add3(x::Torc.Future, y::Torc.Future, z::Torc.Future)::Int = Torc.result(x) + Torc.result(y) + Torc.result(z)
+incr(f::Torc.Future)::Int = Torc.result(f) + 1
+sum_futures(fs::Vector{Torc.Future})::Int = sum(Torc.result, fs)
+kw_sum(a::Int, b::Int; c::Int = 0, d::Int = 0)::Int = a + b + c + d
+dep_kw(; x::Torc.Future)::Int = Torc.result(x) * 10
+ids()::Tuple{Int, Int, Int} = (Torc.node_id(), Torc.worker_local_id(), Torc.worker_id())
+
+"""
+    fib(n::Int)::Int
+
+Computes the `n`-th Fibonacci number by recursively submitting tasks (nested parallelism).
+Below a cutoff, the computation is performed sequentially to limit the number of tasks.
+"""
+function fib(n::Int)::Int
+    n < 2 && return n
+    n < 12 && return fib(n - 1) + fib(n - 2)
+    
+    a = Torc.submit(fib, n - 1)
+    b = Torc.submit(fib, n - 2)
+    
+    Torc.wait([a, b])
+    
+    Torc.result(a) + Torc.result(b)
+end
+
+"""
+    fan_out(k::Int)::Int
+
+Submits `k` child tasks and waits for all of them with `wait()`.
+"""
+function fan_out(k::Int)::Int
+    for i in 1:k
+        Torc.submit(square, i)
+    end
+    
+    done = Torc.wait(; return_completed = true)
+    
+    sum(Torc.result, done)
+end
+
+const CB_SUM = Threads.Atomic{Int}(0)
+const CB_COUNT = Threads.Atomic{Int}(0)
+
+cb_accumulate(y) = (Threads.atomic_add!(CB_SUM, Int(y)); Threads.atomic_add!(CB_COUNT, 1); nothing)
+
+const ORDER = Symbol[]
+const ORDER_LOCK = ReentrantLock()
+
+log_priority(p::Symbol) = (lock(() -> push!(ORDER, p), ORDER_LOCK); p)
+
+run_torcalia_tests("tasks") do
+    np = Torc.num_nodes()
+    nw = Torc.num_local_workers()
+
+    @testset "runtime queries" begin
+        @test Torc.node_id() == 0
+        @test np >= 1
+        @test Torc.num_workers() == np * nw
+        
+        @test Torc.worker_local_id() == 1
+        @test Torc.worker_id() == 1
+        
+        @test nw == (np > 1 ? Threads.nthreads() - 1 : Threads.nthreads())
+    end
+
+    @testset "submit / wait / result" begin
+        f = Torc.submit(square, 7)
+        
+        @test f isa Torc.Future
+        @test Torc.wait(f) === nothing
+        @test Torc.result(f) == 49
+
+        fs = [Torc.submit(square, i) for i in 1:50]
+        Torc.wait(fs)
+        
+        @test Torc.result.(fs) == (1:50) .^ 2
+
+        @test Torc.submit_wait(square, 12) == 144
+        @test Torc.submit_wait(kw_sum, 1, 2; c = 3, d = 4) == 10
+    end
+
+    @testset "wait() for all child tasks" begin
+        fs = [Torc.submit(square, i) for i in 1:20]
+        
+        @test Torc.wait() === nothing
+        @test Torc.result.(fs) == (1:20) .^ 2
+
+        f = Torc.submit(square, 3)
+        done = Torc.wait(f; return_completed = true)
+        
+        @test length(done) == 1 && only(done) === f
+
+        @test Torc.submit_wait(fan_out, 10) == sum((1:10) .^ 2)
+    end
+
+    @testset "positional and keyword arguments" begin
+        fs = Torc.Future[]
+        
+        for i in 1:4, j in 1:3
+            push!(fs, Torc.submit(kw_sum, i, j; c = 10i, d = 5j))
+        end
+        
+        Torc.wait(fs)
+        
+        k = 0
+        
+        for i in 1:4, j in 1:3
+            k += 1
+            
+            @test Torc.input(fs[k]) == (i, j)
+            @test Torc.kw_input(fs[k])[:c] == 10i
+            @test Torc.kw_input(fs[k])[:d] == 5j
+            @test Torc.result(fs[k]) == i + j + 10i + 5j
+        end
+    end
+
+    @testset "data dependencies (task DAG)" begin
+        a = Torc.submit(double, 5)
+        b = Torc.submit(square_of, a)
+        c = Torc.submit(double, 5 - 3)
+        d = Torc.submit(add3, a, b, c)
+        
+        Torc.wait(d)
+        
+        @test Torc.result(d) == 114
+
+        prev = Torc.submit(double, 0)
+        
+        for _ in 1:30
+            prev = Torc.submit(incr, prev)
+        end
+        
+        Torc.wait(prev)
+        
+        @test Torc.result(prev) == 30
+
+        leaves = Torc.Future[Torc.submit(square, i) for i in 1:8]
+        total = Torc.submit(sum_futures, leaves)
+        kwdep = Torc.submit(dep_kw; x = leaves[3])
+        
+        Torc.wait([total, kwdep])
+        
+        @test Torc.result(total) == sum((1:8) .^ 2)
+        @test Torc.result(kwdep) == 90
+    end
+
+    @testset "nested parallelism" begin
+        @test fib(20) == 6765
+        @test Torc.submit_wait(fib, 18) == 2584
+    end
+
+    @testset "worker identifiers inside tasks" begin
+        fs = [Torc.submit(ids) for _ in 1:(4 * np * nw)]
+        
+        Torc.wait(fs)
+        
+        for (node, local_id, global_id) in Torc.result.(fs)
+            @test 0 <= node < np
+            @test 1 <= local_id <= nw
+            @test global_id == node * nw + local_id
+        end
+    end
+
+    @testset "callbacks" begin
+        for async in (false, true)
+            CB_SUM[] = 0; CB_COUNT[] = 0
+            
+            fs = [Torc.submit(square, i; callback = cb_accumulate, async_callback = async) for i in 1:20]
+            
+            Torc.wait(fs)
+            
+            Torc.wait()
+            
+            @test CB_COUNT[] == 20
+            @test CB_SUM[] == sum((1:20) .^ 2)
+            @test Torc.result.(fs) == (1:20) .^ 2
+        end
+
+        CB_SUM[] = 0; CB_COUNT[] = 0
+        
+        fs = [Torc.submit(square, i; callback = cb_accumulate) for i in 1:10]
+        Torc.wait(fs)
+        
+        more = [Torc.submit(square, i) for i in 1:5]
+        Torc.wait(more)
+        
+        @test Torc.result.(more) == (1:5) .^ 2
+        
+        done = Torc.wait(; return_completed = true)
+        
+        @test all(f -> f isa Torc.Future, done)
+        @test all(f -> any(d -> d === f, done), vcat(fs, more))
+        @test CB_COUNT[] == 10 && CB_SUM[] == sum((1:10) .^ 2)
+    end
+
+    @testset "task priorities" begin
+        P = Torc.TaskPriority
+        prios = repeat([P.low, P.medium, P.high], 6)
+        
+        empty!(ORDER)
+        
+        fs = [Torc.submit(log_priority, p.level; priority = p) for p in prios]
+        
+        Torc.wait(fs)
+        
+        @test Torc.result.(fs) == [p.level for p in prios]
+
+        if np == 1 && nw == 1
+            @test ORDER == vcat(fill(:high, 6), fill(:medium, 6), fill(:low, 6))
+        end
+    end
+
+    @testset "invalid arguments" begin
+        with_logger(NullLogger()) do
+            @test_throws ArgumentError Torc.submit(square, 1; node = np)
+            @test_throws ArgumentError Torc.submit(square, 1; node = -2)
+        end
+    end
+end
