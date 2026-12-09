@@ -40,7 +40,7 @@ jobs:
       TORCALIA_TEST_CONFIGS: '1x1,1x2,2x2,2x3'
       TORCALIA_TEST_TIMEOUT: '900'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: julia-actions/setup-julia@v3
         with:
