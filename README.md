@@ -13,7 +13,8 @@
 
 [![CI](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml)
 [![Examples](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml)
-[![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)<br>
+[![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)
+[![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)<br>
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.24469593.svg)](https://doi.org/10.5281/zenodo.24469593)
 [![Release](https://img.shields.io/github/v/release/CEID-HPCLAB/Torcalia.jl?color=orange)](https://github.com/CEID-HPCLAB/Torcalia.jl/releases/latest)
@@ -470,6 +471,7 @@ Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s
 
 | Suite | Coverage |
 |:-----:|:--------:|
+| [`aqua.jl`](./Torcalia/test/suites/aqua.jl) | Code quality checks with [Aqua.jl](https://github.com/JuliaTesting/Aqua.jl): method ambiguities, type piracy, stale dependencies, compat bounds, undefined exports, persistent tasks |
 | [`unit.jl`](./Torcalia/test/suites/unit.jl) | Public API, configuration, thread-safe priority queue, scheduling-policy parsing, task assignment, logger (single process, runtime not launched) |
 | [`tasks.jl`](./Torcalia/test/suites/tasks.jl) | Task submission and synchronization, positional/keyword arguments, data dependencies (task DAGs), nested parallelism, callbacks, task priorities |
 | [`skeletons.jl`](./Torcalia/test/suites/skeletons.jl) | `map`, `starmap`, `reduce`, `mapReduce`, `filter`, `mapPairs`, `mapPairsReduce`, `scan`, `map_async`, `starmap_async` |
@@ -481,7 +483,7 @@ To run the complete test suite, execute the following command from the repositor
 julia --project=Torcalia -e 'using Pkg; Pkg.test()'
 ```
 
-By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, and `2x3` configurations (`<MPI processes>x<threads per process>`), while `workers.jl` is executed only with the configurations that use more than one MPI process. The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
+By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, and `2x3` configurations (`<MPI processes>x<threads per process>`), while `workers.jl` is executed only with the configurations that use more than one MPI process. The `aqua.jl` suite is executed once, as a single Julia process without `mpiexec`. The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
 ```bash
 TORCALIA_TEST_CONFIGS="2x2,4x2" TORCALIA_TEST_SUITES="tasks,distributed" TORCALIA_TEST_TIMEOUT=600 \
   julia --project=Torcalia -e 'using Pkg; Pkg.test()'
