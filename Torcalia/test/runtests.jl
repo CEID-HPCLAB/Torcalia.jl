@@ -55,6 +55,8 @@ end
 
 const CONFIGS = parse_configs(get(ENV, "TORCALIA_TEST_CONFIGS", "1x1,1x2,2x2,2x3"))
 
+const QUALITY_SUITES = ["aqua.jl"]
+
 const SERIAL_SUITES = ["unit.jl"]
 
 const RUNTIME_SUITES = ["tasks.jl", "skeletons.jl", "distributed.jl"]
@@ -62,7 +64,7 @@ const RUNTIME_SUITES = ["tasks.jl", "skeletons.jl", "distributed.jl"]
 const MULTIPROCESS_SUITES = ["workers.jl"]
 
 const SELECTED = let s = get(ENV, "TORCALIA_TEST_SUITES", "")
-    isempty(strip(s)) ? vcat(SERIAL_SUITES, RUNTIME_SUITES, MULTIPROCESS_SUITES) : [endswith(x, ".jl") ? x : x * ".jl" for x in strip.(split(s, ','))]
+    isempty(strip(s)) ? vcat(QUALITY_SUITES, SERIAL_SUITES, RUNTIME_SUITES, MULTIPROCESS_SUITES) : [endswith(x, ".jl") ? x : x * ".jl" for x in strip.(split(s, ','))]
 end
 
 """
@@ -76,17 +78,19 @@ so it is explicitly disabled (`N,0`). Earlier versions start no interactive thre
 threads_flag(nthreads::Int)::String = VERSION >= v"1.12" ? "$nthreads,0" : "$nthreads"
 
 """
-    run_suite(file::AbstractString, nprocs::Int, nthreads::Int)::Bool
+    run_suite(file::AbstractString, nprocs::Int, nthreads::Int; mpi::Bool = true)::Bool
 
 Launches `suites/file` with `nprocs` MPI processes and `nthreads` Julia threads per process
 (no interactive threads), and returns `true` if every process exited successfully within
 `TORCALIA_TEST_TIMEOUT` seconds.
+
+With `mpi = false`, the suite is launched as a single Julia process without `mpiexec`.
 """
-function run_suite(file::AbstractString, nprocs::Int, nthreads::Int)::Bool
+function run_suite(file::AbstractString, nprocs::Int, nthreads::Int; mpi::Bool = true)::Bool
     path = joinpath(SUITES_DIR, file)
 
     julia = `$(Base.julia_cmd()) --startup-file=no --project=$PROJECT --threads=$(threads_flag(nthreads)) $path`
-    cmd = `$(MPI.mpiexec()) -n $nprocs $julia`
+    cmd = mpi ? `$(MPI.mpiexec()) -n $nprocs $julia` : julia
 
     cmd = addenv(cmd, "JULIA_NUM_THREADS" => string(nthreads),
                       "TORCALIA_STEALING" => "false",
@@ -114,6 +118,14 @@ function run_suite(file::AbstractString, nprocs::Int, nthreads::Int)::Bool
 end
 
 @testset "Torcalia.jl" begin
+    for file in QUALITY_SUITES
+        file in SELECTED || continue
+        
+        @testset "$file" begin
+            @test run_suite(file, 1, 1; mpi = false)
+        end
+    end
+    
     for file in SERIAL_SUITES
         file in SELECTED || continue
         
