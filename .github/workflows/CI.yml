@@ -61,7 +61,7 @@ jobs:
         with:
           directories: Torcalia/src
 
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         if: matrix.os == 'ubuntu-latest' && matrix.version == '1.12'
         with:
           files: lcov.info
