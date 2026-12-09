@@ -473,13 +473,14 @@ Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s
 | [`tasks.jl`](./Torcalia/test/suites/tasks.jl) | Task submission and synchronization, positional/keyword arguments, data dependencies (task DAGs), nested parallelism, callbacks, task priorities |
 | [`skeletons.jl`](./Torcalia/test/suites/skeletons.jl) | `map`, `starmap`, `reduce`, `mapReduce`, `filter`, `mapPairs`, `mapPairsReduce`, `scan`, `map_async`, `starmap_async` |
 | [`distributed.jl`](./Torcalia/test/suites/distributed.jl) | Task placement, scheduling policies (Round-Robin, Local, Random, WRR, user-defined), work stealing, SPMD execution, MPI interoperability, MPI shared-memory windows |
+| [`workers.jl`](./Torcalia/test/suites/workers.jl) | Dynamic worker management: launching (`add_worker`) and removing (`remove_worker`) MPI processes at runtime |
 
 To run the complete test suite, execute the following command from the repository root:
 ```bash
 julia --project=Torcalia -e 'using Pkg; Pkg.test()'
 ```
 
-By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, and `2x3` configurations (`<MPI processes>x<threads per process>`). The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
+By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, and `2x3` configurations (`<MPI processes>x<threads per process>`), while `workers.jl` is executed only with the configurations that use more than one MPI process. The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
 ```bash
 TORCALIA_TEST_CONFIGS="2x2,4x2" TORCALIA_TEST_SUITES="tasks,distributed" TORCALIA_TEST_TIMEOUT=600 \
   julia --project=Torcalia -e 'using Pkg; Pkg.test()'
@@ -497,7 +498,7 @@ The test suite is continuously validated on the following platforms:
 | Linux (Ubuntu, x86-64) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
 | macOS (Apple Silicon) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
 
-The test suite runs automatically on GitHub Actions ([`CI.yml`](./.github/workflows/CI.yml)) for Julia `1.11` and `1.12` on Linux and macOS on every push and pull request, and the code coverage is reported to Codecov. All examples are executed by the [`Examples.yml`](./.github/workflows/Examples.yml) workflow.
+The test suite runs automatically on GitHub Actions ([`CI.yml`](./.github/workflows/CI.yml)) for Julia `1.11` and `1.12` on Linux and macOS on every push and pull request, and the code coverage is reported to [Codecov](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl). All examples are executed by the [`Examples.yml`](./.github/workflows/Examples.yml) workflow.
 
 ## Software Architecture
 
