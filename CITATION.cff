@@ -1,0 +1,55 @@
+cff-version: 1.2.0
+message: "If you use Torcalia.jl in your work, please cite it using the metadata below."
+type: software
+title: "Torcalia.jl: An MPI-based Runtime System for Asynchronous Task Parallelism in Julia"
+abstract: >-
+  Torcalia.jl is a platform-agnostic, high-performance package for asynchronous
+  many-task (AMT) parallelism in Julia. Built on top of MPI and Julia's native
+  multithreading, it dynamically orchestrates the concurrent execution of tasks
+  across both shared and distributed memory platforms.
+authors:
+  - family-names: Sofotasios
+    given-names: Argiris
+    affiliation: University of Patras
+    orcid: "https://orcid.org/0009-0002-5282-8064"
+  - family-names: Metaxakis
+    given-names: Dimitris
+    affiliation: University of Patras
+    orcid: "https://orcid.org/0009-0005-4452-891X"
+  - family-names: Stylios
+    given-names: Chrysostomos
+    affiliation: "ATHENA Research Center, Institute of Industrial Systems; University of Ioannina"
+    orcid: "https://orcid.org/0000-0002-2888-6515"
+  - family-names: Hadjidoukas
+    given-names: Panagiotis
+    affiliation: University of Patras
+    orcid: "https://orcid.org/0000-0002-2528-7568"
+version: "0.1.1"
+date-released: "2026-12-09"
+doi: 10.5281/zenodo.24469593
+license: MIT
+repository-code: "https://github.com/CEID-HPCLAB/Torcalia.jl"
+keywords:
+  - Julia
+  - MPI
+  - asynchronous many-task
+  - task parallelism
+  - work stealing
+  - high-performance computing
+preferred-citation:
+  type: article
+  title: "Torcalia.jl: An MPI-based Runtime System for Asynchronous Task Parallelism in Julia"
+  authors:
+    - family-names: Sofotasios
+      given-names: Argiris
+    - family-names: Metaxakis
+      given-names: Dimitris
+    - family-names: Stylios
+      given-names: Chrysostomos
+    - family-names: Hadjidoukas
+      given-names: Panagiotis
+  year: 2026
+  month: 11
+  journal: "arXiv preprint arXiv:2611.30776"
+  doi: 10.48550/arXiv.2611.30776
+  url: "https://arxiv.org/abs/2611.30776"
