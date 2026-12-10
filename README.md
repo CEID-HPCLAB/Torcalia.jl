@@ -1573,7 +1573,7 @@ Torc.init(main)
 
 Example output when launching the `Torcalia` runtime with `4` MPI processes and `1` worker thread per process:
 ```console
-$ mpiexecjl -np 2 julia --project=<path/to/julia/environment> --threads 2,0 <path/to/script>.jl
+$ mpiexecjl -np 4 julia --project=<path/to/julia/environment> --threads 2,0 <path/to/script>.jl
 Torcalia: main starts
 
 Case 1: Pinned to node 0, work stealing disabled (default).
@@ -3406,7 +3406,7 @@ This work was supported by computational time granted from the [National Infrast
 
 ## Contact
 
-For questions, bug reports, or other inquiries, please open a [GitHub issue](https://github.com/CEID-HPCLAB/Torcalia.jl/issues) or contact Argiris Sofotasios at [a.sofotasios@ac.upatras.gr](mailto:a.sofotasios@ac.upatras.gr).
+For questions, bug reports, or other inquiries, please open a [GitHub issue](https://github.com/CEID-HPCLAB/Torcalia.jl/issues) or contact Argiris Sofotasios at [a.sofotasios@ceid.upatras.gr](mailto:a.sofotasios@ceid.upatras.gr).
 
 ## References
 [1] P. Thoman et al. [A taxonomy of task-based parallel programming technologies for high-performance computing](https://link.springer.com/article/10.1007/s11227-018-2238-4). *The Journal of Supercomputing*, 74(4):1422–1434, Jan. 2018. <br> <br>
