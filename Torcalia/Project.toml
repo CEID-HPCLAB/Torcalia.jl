@@ -15,7 +15,6 @@ Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 ThreadPinning = "811555cd-349b-4f26-b7bc-1f208b848042"
 
 [compat]
-julia = "1.11 - 1.12"
 Aqua = "0.8"
 ConcurrentCollections = "0.1.1"
 Crayons = "4.2.0"
@@ -23,11 +22,12 @@ DataStructures = "0.19.6"
 Dates = "1"
 Logging = "1"
 MPI = "0.20.29"
-Match = "1.2.0"
+Match = "1.2.0, 2"
 Printf = "1"
-ThreadPinning = "1.1.1"
 Random = "1"
 Test = "1"
+ThreadPinning = "1.1.1"
+julia = "1.11 - 1.12"
 
 [extras]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
