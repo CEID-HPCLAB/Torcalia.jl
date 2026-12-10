@@ -1,7 +1,7 @@
 name = "Torcalia"
 uuid = "16cf1e7d-f62f-4567-909e-e9838ca534eb"
 version = "0.1.1"
-authors = ["Argiris Sofotasios <a.sofotasios@ac.upatras.gr>", "Dimitris Metaxakis", "Chrysostomos Stylios", "Panagiotis Hadjidoukas"]
+authors = ["Argiris Sofotasios <a.sofotasios@ceid.upatras.gr>", "Dimitris Metaxakis", "Chrysostomos Stylios", "Panagiotis Hadjidoukas"]
 
 [deps]
 ConcurrentCollections = "5060bff5-0b44-40c5-b522-fcd3ca5cecdd"
