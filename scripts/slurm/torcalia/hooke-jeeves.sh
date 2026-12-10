@@ -40,6 +40,10 @@ fi
 
 NUM_RANKS="$SLURM_NTASKS"
 
+# Work stealing is disabled for 32, 48 and 64 MPI ranks. At these scales, the
+# 500 tasks are already evenly distributed across the large number of workers,
+# so the residual load imbalance is too small to benefit from work stealing,
+# which would only introduce unnecessary MPI communication overhead.
 if [[ "$NUM_RANKS" -ge 32 ]]; then
     WORK_STEALING="false"
 else
