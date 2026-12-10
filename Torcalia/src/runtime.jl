@@ -1808,7 +1808,7 @@ function spmd(
     kwargs...)
     
     for node in 0:Int(ctx[].num_procs) - 1
-        submit(func, args...; node = node, counted = counted, kwargs...)
+        submit(func, args...; kwargs..., node = node, priority = TaskPriority.high, counted = false, forced_node = true, counted = counted)
     end
 
     _waitall(return_completed)
@@ -2649,7 +2649,7 @@ function add_worker(; num_procs::Int = 1, weights::Union{Vector{Int}, Nothing} =
         end
     end
 
-    spmd(_launch_mpi_workers; num_procs = num_procs, weights = weights, counted = false, forced_node = true) 
+    spmd(_launch_mpi_workers; num_procs = num_procs, weights = weights, counted = false) 
 end
 
 """
@@ -2775,7 +2775,7 @@ function _set_scheduling_policy(policy::Symbol, weights::Union{Vector{Int}, Noth
         end
     end
 
-    spmd(_set_policy, _parse_policy(policy), weights; counted = false, forced_node = true)
+    spmd(_set_policy, _parse_policy(policy), weights; counted = false)
 end
 
 """
@@ -2796,7 +2796,7 @@ function _enable_stealing()
     # thread on another process where work stealing has already been enabled
     # In this case, work stealing may remain enabled on the MPI process the task was stolen from
     # To prevent this, set `forced_node` to `true`
-    spmd(() -> (TORCALIA_STEALING_ENABLED[] = true), priority = TaskPriority.high, counted = false, forced_node = true)
+    spmd(() -> (TORCALIA_STEALING_ENABLED[] = true), counted = false)
 end
 
 """
@@ -2810,7 +2810,7 @@ function _disable_stealing()
     # thread on another process where work stealing has not yet been disabled
     # In this case, work stealing may remain enabled on the MPI process the task was stolen from
     # To prevent this, set `forced_node` to `true`
-    spmd(() -> (TORCALIA_STEALING_ENABLED[] = false), priority = TaskPriority.high, counted = false, forced_node = true)
+    spmd(() -> (TORCALIA_STEALING_ENABLED[] = false), priority = TaskPriority.high, counted = false)
 end
 
 """
