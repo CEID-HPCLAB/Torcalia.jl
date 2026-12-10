@@ -948,7 +948,12 @@ function manager_thread()
                 native_task = unsafe_pointer_to_objref(Ptr{UInt}(task[:mytask]))
                 
                 native_task[:out] = task[:out]
-                lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
+
+                sync_callback = !isnothing(native_task[:callback]) && !native_task[:async_callback]
+                
+                if !sync_callback
+                    lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
+                end
                 
                 native_task[:start_t] = task[:start_t]; native_task[:end_t] = task[:end_t]
                 
@@ -959,15 +964,15 @@ function manager_thread()
 
                 _capture_time_stats(native_task[:submit_t], native_task[:start_t], native_task[:end_t])
 
-                !isnothing(native_task[:callback]) ? exec_task_callback(native_task) : nothing
-
-                # If the task has dependent tasks, decrement their dependency counters and enqueue them for execution if their counters reach zero
-                for task in native_task[:dependent]
-                    if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
-                        ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                    task[:type] = "enqueue"; _send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
-                                end
-                    end
+                if sync_callback
+                    # The manager thread delegates the synchronous callback to a local worker thread, 
+                    # so that it keeps serving MPI messages while the callback is executed
+                    _delegate_sync_callback(native_task)
+                
+                else
+                    !isnothing(native_task[:callback]) ? exec_task_callback(native_task) : nothing
+                    
+                    _release_dependent_tasks(native_task)
                 end
             end
 
@@ -1278,6 +1283,50 @@ function _remote_workers_sync()
     end
 
     nothing
+end
+
+"""
+    _release_dependent_tasks(task::Dict{Symbol, Any})
+
+Decrements the dependency counter of each task that depends on the completed `task`, 
+and enqueues it for execution on its designated MPI process when its counter reaches zero.
+"""
+function _release_dependent_tasks(task::Dict{Symbol, Any})
+    for dep_task in task[:dependent]
+        if Threads.atomic_sub!(dep_task[:deps], UInt(1)) == 1
+            ctx[].rank == dep_task[:node] ? enqueue(dep_task[:level], dep_task) : begin
+                        dep_task[:type] = "enqueue"; _send(dep_task, ctx[].comm; dest = dep_task[:node], tag = TORCALIA_MANAGER_TAG)
+                    end
+        end
+    end
+
+    nothing
+end
+
+"""
+    _delegate_sync_callback(task::Dict{Symbol, Any})
+
+Enqueues the synchronous callback of the specified `task`, which was executed on another MPI process, 
+as a high-priority task pinned to the current MPI process. Once the callback has been executed by a worker thread, 
+`task` is marked as completed and its dependent tasks are released.
+"""
+function _delegate_sync_callback(task::Dict{Symbol, Any})
+    cb_task = task[:cbtask]
+    callback = cb_task[:f]
+
+    cb_task[:f] = out -> begin
+        callback(out)
+
+        lock(completed_tasks_lock); task[:state] = completed; unlock(completed_tasks_lock)
+
+        _release_dependent_tasks(task)
+    end
+
+    cb_task[:args] = (task[:out],)
+    cb_task[:submit_t] = time_ns()
+    cb_task[:priority] = TaskPriority.high
+
+    enqueue(cb_task[:level], cb_task)
 end
 
 """
@@ -1688,7 +1737,7 @@ function spmd(
     kwargs...)
     
     for node in 0:Int(ctx[].num_procs) - 1
-        submit(func, args...; kwargs..., node = node, priority = TaskPriority.high, counted = false, forced_node = true, counted = counted)
+        submit(func, args...; kwargs..., node = node, priority = TaskPriority.high, forced_node = true, counted = counted)
     end
 
     _waitall(return_completed)
