@@ -69,6 +69,12 @@ const CB_COUNT = Threads.Atomic{Int}(0)
 
 cb_accumulate(y) = (Threads.atomic_add!(CB_SUM, Int(y)); Threads.atomic_add!(CB_COUNT, 1); nothing)
 
+const CB_DONE = Set{Int}()
+const CB_DONE_LOCK = ReentrantLock()
+
+slow_cb_mark(y) = (sleep(0.2); lock(() -> push!(CB_DONE, y), CB_DONE_LOCK); nothing)
+callback_done(f::Torc.Future)::Bool = lock(() -> Torc.result(f) in CB_DONE, CB_DONE_LOCK)
+
 const ORDER = Symbol[]
 const ORDER_LOCK = ReentrantLock()
 
@@ -217,6 +223,20 @@ run_torcalia_tests("tasks") do
         @test all(f -> f isa Torc.Future, done)
         @test all(f -> any(d -> d === f, done), vcat(fs, more))
         @test CB_COUNT[] == 10 && CB_SUM[] == sum((1:10) .^ 2)
+    end
+
+    if np > 1
+        @testset "synchronous callbacks of remote tasks" begin
+            empty!(CB_DONE)
+
+            fs = [Torc.submit(square, i; node = np - 1, forced_node = true, callback = slow_cb_mark, async_callback = false) for i in 1:8]
+            deps = [Torc.submit(callback_done, f; node = 0, forced_node = true) for f in fs]
+            
+            Torc.wait()
+
+            @test length(CB_DONE) == 8
+            @test all(Torc.result.(deps))
+        end
     end
 
     @testset "task priorities" begin
