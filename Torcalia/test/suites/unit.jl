@@ -27,6 +27,7 @@ using Logging
 import Torcalia as Torc
 
 const RT = Torc.runtime
+RT._mpi_init()
 
 @testset "Torcalia unit tests" begin
 
@@ -40,7 +41,7 @@ const RT = Torc.runtime
 
         for name in (:node_id, :num_nodes, :num_local_workers, :num_workers, :worker_local_id, :worker_id,
                      :enable_stealing, :disable_stealing, :is_stealing_enabled,
-                     :set_scheduling_policy, :get_scheduling_policy)
+                     :set_scheduling_policy, :get_scheduling_policy, :argo_init, :argo_barrier, :pdsm_alloc)
             @test isdefined(Torc, name)
         end
     end
