@@ -99,7 +99,7 @@ Parses the specified task distribution `policy` and returns the corresponding `D
 the function falls back to `ROUND_ROBIN` and emits a warning.
 """
 function _parse_policy(policy::Union{String, Symbol})::DistributionPolicy
-    _policy = policy isa String ? uppercase(strip(policy)) : string(policy)
+    _policy = uppercase(strip(string(policy)))
     
     for _cand_policy in instances(DistributionPolicy)
         if string(_cand_policy) == _policy
