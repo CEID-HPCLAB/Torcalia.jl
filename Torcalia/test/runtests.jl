@@ -55,7 +55,7 @@ end
 
 const CONFIGS = parse_configs(get(ENV, "TORCALIA_TEST_CONFIGS", "1x1,1x2,2x2,2x3"))
 
-const QUALITY_SUITES = ["aqua.jl"]
+const STANDALONE_SUITES = ["aqua.jl", "startup.jl"]
 
 const SERIAL_SUITES = ["unit.jl"]
 
@@ -64,7 +64,7 @@ const RUNTIME_SUITES = ["tasks.jl", "skeletons.jl", "distributed.jl"]
 const MULTIPROCESS_SUITES = ["workers.jl"]
 
 const SELECTED = let s = get(ENV, "TORCALIA_TEST_SUITES", "")
-    isempty(strip(s)) ? vcat(QUALITY_SUITES, SERIAL_SUITES, RUNTIME_SUITES, MULTIPROCESS_SUITES) : [endswith(x, ".jl") ? x : x * ".jl" for x in strip.(split(s, ','))]
+    isempty(strip(s)) ? vcat(STANDALONE_SUITES, SERIAL_SUITES, RUNTIME_SUITES, MULTIPROCESS_SUITES) : [endswith(x, ".jl") ? x : x * ".jl" for x in strip.(split(s, ','))]
 end
 
 """
@@ -118,7 +118,7 @@ function run_suite(file::AbstractString, nprocs::Int, nthreads::Int; mpi::Bool =
 end
 
 @testset "Torcalia.jl" begin
-    for file in QUALITY_SUITES
+    for file in STANDALONE_SUITES
         file in SELECTED || continue
         
         @testset "$file" begin
