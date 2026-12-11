@@ -870,12 +870,12 @@ or enqueues it for later execution if asynchronous.
 function exec_task_callback(task::Dict{Symbol, Any})
     cb_task = task[:cbtask]
     
-    cb_task[:args] = task[:out]
+    cb_task[:args] = (task[:out],)
     cb_task[:submit_t] = time_ns()
 
     task[:async_callback] ? enqueue(cb_task[:level], cb_task) : begin
         cb_task[:start_t] = time_ns()
-        cb_task[:f](cb_task[:args])
+        cb_task[:f](cb_task[:args]...)
         cb_task[:end_t] = time_ns()
         
         parent = unsafe_pointer_to_objref(Ptr{UInt}(cb_task[:parent]))
