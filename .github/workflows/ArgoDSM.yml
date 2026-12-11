@@ -42,7 +42,7 @@ jobs:
           project: Torcalia
 
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y cmake g++
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libnuma-dev
 
       - name: Build ArgoDSM
         run: bash ArgoDSM/build.sh
