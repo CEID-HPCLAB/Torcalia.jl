@@ -1,0 +1,58 @@
+name: ArgoDSM
+
+on:
+  push:
+    branches: [ArgoDSM]
+    paths-ignore:
+      - 'docs/**'
+      - 'experiments/**'
+      - 'scripts/**'
+      - '**.md'
+  pull_request:
+    branches: [ArgoDSM]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  argodsm:
+    name: ArgoDSM · Julia 1.12 · ubuntu-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TORCALIA_TEST_CONFIGS: '2x2,2x3'
+      TORCALIA_TEST_TIMEOUT: '900'
+      TORCALIA_TEST_SUITES: 'argodsm'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.12'
+
+      - uses: julia-actions/cache@v3
+
+      - uses: julia-actions/julia-buildpkg@v1
+        with:
+          project: Torcalia
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake g++
+
+      - name: Build ArgoDSM
+        run: bash ArgoDSM/build.sh
+
+      - name: Check ArgoDSM libraries
+        run: ls -l Torcalia/src/argodsm/lib/libargo.so Torcalia/src/argodsm/lib/libargobackend-mpi.so
+
+      - uses: julia-actions/julia-runtest@v1
+        with:
+          project: Torcalia
+
+      - name: Run ArgoDSM examples
+        run: julia --color=yes --project=Torcalia examples/run_examples.jl distributed-shared-memory --max-procs 4 --timeout 900
