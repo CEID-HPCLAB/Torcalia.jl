@@ -54,5 +54,15 @@ jobs:
         with:
           project: Torcalia
 
+      - uses: julia-actions/julia-processcoverage@v1
+        with:
+          directories: Torcalia/src
+
+      - uses: codecov/codecov-action@v7
+        with:
+          files: lcov.info
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
       - name: Run ArgoDSM examples
         run: julia --color=yes --project=Torcalia examples/run_examples.jl distributed-shared-memory --max-procs 4 --timeout 900
