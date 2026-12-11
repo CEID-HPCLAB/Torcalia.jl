@@ -36,6 +36,14 @@ const SKIP = Dict(
     "flux_measurement/pipeline.jl" => "requires a ~20 GiB FITS dataset and extra packages",
 )
 
+const LIBARGO = joinpath(@__DIR__, "..", "Torcalia", "src", "argodsm", "lib", "libargo.so")
+
+if !isfile(LIBARGO)
+    for ex in ("distributed-shared-memory/dsm.jl", "distributed-shared-memory/dsm_sum.jl")
+        SKIP[ex] = "requires the ArgoDSM library (run ArgoDSM/build.sh)"
+    end
+end
+
 """
     parse_args(args::Vector{String})
 
