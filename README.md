@@ -1620,7 +1620,7 @@ User-defined policies are also supported, allowing application-specific knowledg
 > [!NOTE]
 > If the user-provided scheduling function returns an invalid MPI rank, the task is assigned according to the *round-robin* policy.
 
-The following example launches `Torcalia` with `4` MPI processes, each running `2` worker threads, and demonstrates how `20` submitted tasks are distributed across the processes according to the selected scheduling policy.
+The following example launches `Torcalia` with `4` MPI processes, each running `1` worker thread, and demonstrates how `20` submitted tasks are distributed across the processes according to the selected scheduling policy.
 
 - **Round-Robin**: Tasks `1`, `5`, `9`, `13`, and `17` are assigned to `MPI rank 0`; Tasks `2`, `6`, `10`, `14`, and `18` to `MPI rank 1`; Tasks `3`, `7`, `11`, `15`, and `19` to `MPI rank 2`; and Tasks `4`, `8`, `12`, `16`, and `20` to `MPI rank 3`.
 
