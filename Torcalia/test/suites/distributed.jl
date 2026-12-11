@@ -117,6 +117,14 @@ run_torcalia_tests("distributed") do
         @test_logs (:warn, r"falling back to Round-Robin") match_mode=:any Torc.set_scheduling_policy(:WRR, ones(Int, np + 1))
         @test Torc.get_scheduling_policy() == RT.ROUND_ROBIN
 
+        RT._set_policy(RT.WRR, Int[])
+        
+        nw = Int(RT.TORCALIA_NUM_WORKERS[])
+        fs = @test_logs (:warn, r"requires weights") match_mode=:any [Torc.submit(whereami) for _ in 1:(np * nw)]
+        Torc.wait(fs)
+        
+        @test counts(Torc.result.(fs), np) == fill(nw, np)
+
         Torc.set_scheduling_policy(:ROUND_ROBIN)
     end
 
