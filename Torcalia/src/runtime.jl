@@ -1255,7 +1255,7 @@ function _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Unio
             rec_tasks[t] = true; push!(pending_tasks, t)
         
         else
-            println("Duplicate task detected: $t — will be ignored")
+            @warn "Duplicate task detected: $t — will be ignored"
         end
     end
 
