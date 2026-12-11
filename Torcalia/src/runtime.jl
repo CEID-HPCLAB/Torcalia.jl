@@ -1734,11 +1734,10 @@ function spmd(
     return_completed = true, 
     kwargs...)
     
-    for node in 0:Int(ctx[].num_procs) - 1
-        submit(func, args...; kwargs..., node = node, priority = TaskPriority.high, forced_node = true, counted = counted)
-    end
+    futures = [submit(func, args...; kwargs..., node = node, priority = TaskPriority.high, forced_node = true, counted = counted) 
+               for node in 0:Int(ctx[].num_procs) - 1]
 
-    _waitall(return_completed)
+    _waitspec(futures, return_completed)
 end
 
 """
@@ -1787,7 +1786,7 @@ function map(
                 for ch in Iterators.partition(items, chunksize)]
     end
     
-    _waitall(false)
+    _waitspec(futures, false)
     
     results = [result(t) for t in futures]
     
@@ -1849,7 +1848,7 @@ function starmap(
         for ch in Iterators.partition(iterable, chunksize)]
     end
 
-    _waitall(false)
+    _waitspec(futures, false)
     
     results = [result(t) for t in futures]
     
@@ -2163,7 +2162,7 @@ function reduce(
 
         futures = submit.(local_reduce, chunks; node = node, counted = counted, forced_node = forced_node, priority = priority)
         
-        _waitall(false)
+        _waitspec(futures, false)
         
         partials = result.(futures)
 
@@ -2182,7 +2181,7 @@ function reduce(
             
             futures = submit.(local_reduce, chunks; node = node, counted = counted, forced_node = forced_node, priority = priority)
             
-            _waitall(false)
+            _waitspec(futures, false)
             
             res = result.(futures)
         end
@@ -2285,7 +2284,7 @@ function filter(
                                [submit(_wrapper, ch; node = node, counted = counted, forced_node = forced_node, priority = priority) 
                                         for ch in Iterators.partition(items, chunksize)]
                 
-    _waitall(false)
+    _waitspec(futures, false)
 
     results = [result(t) for t in futures]
     
@@ -2332,7 +2331,7 @@ function mapPairs(
     futures = [submit(ch -> [func(xs[i], ys[j], args...; kwargs...) for (i,j) in ch], ch; node = node, 
                       counted = counted, forced_node = forced_node, priority = priority) for ch in chunks]
 
-    _waitall(false)
+    _waitspec(futures, false)
 
     partials = Iterators.flatten(result.(futures))
     T = typeof(first(partials)); results = Array{T}(undef, nx, ny)
@@ -2461,7 +2460,7 @@ function scan(
     futures = [submit(_wrapper_prefix, ch; node = node, counted = counted, forced_node = forced_node, priority = priority) 
                for ch in Iterators.partition(data, chunksize)]
     
-    _waitall(false)
+    _waitspec(futures, false)
     
     chunk_pref = [result(f) for f in futures]
 
@@ -2484,7 +2483,7 @@ function scan(
     futures = [submit(_wrapper_reduce, ch, off; node = node, counted = counted, forced_node = forced_node, priority = priority)
                for (ch, off) in zip(chunk_pref, _offsets)]
 
-    _waitall(false)
+    _waitspec(futures, false)
     
     results = [result(f) for f in futures]
 
