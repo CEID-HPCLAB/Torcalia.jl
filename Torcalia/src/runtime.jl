@@ -603,7 +603,7 @@ function _assign_task(policy::DistributionPolicy)::Int
     if policy == ROUND_ROBIN
         _node = Threads.atomic_add!(torcalia_last_node, UInt(1)) % (ctx[].num_procs * TORCALIA_NUM_WORKERS[])
         
-        return trunc(UInt, _node / TORCALIA_NUM_WORKERS[])
+        return _node ÷ TORCALIA_NUM_WORKERS[]
     end
 
     if policy == WRR
@@ -614,7 +614,7 @@ function _assign_task(policy::DistributionPolicy)::Int
             
             _node = Threads.atomic_add!(torcalia_last_node, UInt(1)) % (ctx[].num_procs * TORCALIA_NUM_WORKERS[])
             
-            return trunc(UInt, _node / TORCALIA_NUM_WORKERS[])
+            return _node ÷ TORCALIA_NUM_WORKERS[]
         end
 
         _node = Threads.atomic_add!(torcalia_last_node, UInt(1)) % (node_weights_cumsum[][end])
@@ -1129,15 +1129,24 @@ Tasks are dequeued according to the following scheduling policy:
 end
 
 """
-    wait_tasks_dispatch_loop()
+    wait_tasks_dispatch_loop(done::Function)
 
 Dispatch loop for the `wait()` function.
+
+The calling thread executes pending tasks until the waiting condition `done()` is satisfied. 
+The condition is checked before each task is retrieved, so that the thread stops waiting as soon as the tasks it waits for have completed.
 """
-function wait_tasks_dispatch_loop()
-    while true
+function wait_tasks_dispatch_loop(done::Function)
+    while !done()
         task = dequeue()
         
-        isnothing(task) ? break : nothing
+        # A termination signal must not be consumed by a waiting thread
+        # Re-enqueue it, so that the worker thread for which it was intended can eventually retrieve it
+        if isnothing(task)
+            enqueue(UInt(1), nothing)
+            sleep(TORCALIA_WORKER_YIELDTIME[])
+            continue
+        end
 
         if isempty(task)
             if ctx[].num_procs > 1 && TORCALIA_STEALING_ENABLED[]
@@ -1148,14 +1157,14 @@ function wait_tasks_dispatch_loop()
                 if task[:type] == "nowork"
                     # Avoid flooding the MPI comm with task stealing requests 
                     sleep(TORCALIA_WORKER_YIELDTIME[])
-                    break
+                    continue
                 end
                 
                 task[:counted] ? Threads.atomic_add!(torcalia_stole, UInt(1)) : nothing
             
             else
                 sleep(TORCALIA_WORKER_YIELDTIME[])
-                break
+                continue
             end
         end
 
@@ -1212,10 +1221,8 @@ If `return_completed` is `true`, returns the `Future` objects for the completed 
 function _waitall(return_completed::Bool)
     main_task = _torcalia_tls_get_curr_task()
 
-    while main_task[:deps][] > 0
-        # The thread executing the task that called `wait()` becomes a worker thread until all child tasks have completed
-        wait_tasks_dispatch_loop()
-    end
+    # The thread executing the task that called `wait()` becomes a worker thread until all child tasks have completed
+    wait_tasks_dispatch_loop(() -> main_task[:deps][] == 0)
 
     _torcalia_tls_set_curr_task(main_task)
 
@@ -1249,22 +1256,17 @@ function _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Unio
         end
     end
 
-    curr_completed_tasks = lock(completed_tasks_lock) do
-        [task[:mytask] for task in main_task[:completed]]
+    # A task is considered completed once its state is set to `completed`, regardless of which task submitted it
+    _all_completed() = lock(completed_tasks_lock) do
+        all(task -> task.desc[:state] == completed, tasks)
     end
 
-    while !all(t -> t in curr_completed_tasks, pending_tasks)
-        # The thread executing the task that called `wait()` becomes a worker thread until all specified tasks have completed
-        wait_tasks_dispatch_loop()
-
-        curr_completed_tasks = lock(completed_tasks_lock) do
-            [task[:mytask] for task in main_task[:completed]]
-        end
-    end
+    # The thread executing the task that called `wait()` becomes a worker thread until all specified tasks have completed
+    wait_tasks_dispatch_loop(_all_completed)
 
     _torcalia_tls_set_curr_task(main_task)
 
-    return_completed ? [task for task in tasks if task.desc[:mytask] in curr_completed_tasks] : nothing
+    return_completed ? tasks : nothing
 end
 
 """
