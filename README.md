@@ -768,7 +768,7 @@ Additional routines are provided for engine setup, querying the runtime environm
 
 - `TORCALIA_WORKER_YIELDTIME` (`Float64`): Specifies the number of seconds an idle worker thread sleeps before resuming execution, releasing the processor it was running on (default: `0.01`).
 
-- `TORCALIA_MANAGER_YIELDTIME` (`Float64`): Specifies the number of seconds an idle manager thread sleeps before resuming execution, releasing the corrresponding processor (default: `0.01`).
+- `TORCALIA_MANAGER_YIELDTIME` (`Float64`): Specifies the number of seconds an idle manager thread sleeps before resuming execution, releasing the corresponding processor (default: `0.01`).
 
 ### Dynamic Worker Management
 
