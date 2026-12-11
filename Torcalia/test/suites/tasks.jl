@@ -239,6 +239,15 @@ run_torcalia_tests("tasks") do
         end
     end
 
+    @testset "duplicate tasks in wait" begin
+        f = Torc.submit(square, 4)
+        
+        done = @test_logs (:warn, r"Duplicate task") match_mode=:any Torc.wait([f, f]; return_completed = true)
+        
+        @test Torc.result(f) == 16
+        @test all(d -> d === f, done)
+    end
+
     @testset "task priorities" begin
         P = Torc.TaskPriority
         prios = repeat([P.low, P.medium, P.high], 6)
