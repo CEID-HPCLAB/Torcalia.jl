@@ -13,6 +13,7 @@
 
 [![CI](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml)
 [![Examples](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml)
+[![ArgoDSM](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml/badge.svg?branch=ArgoDSM)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml)
 [![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)<br>
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
