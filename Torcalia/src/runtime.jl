@@ -627,13 +627,9 @@ function _assign_task(policy::DistributionPolicy)::Int
 
     if policy == WRR
         if isempty(node_weights[])
-            @warn "Weighted Round-Robin (WRR) requires weights to be set beforehand -> falling back to Round-Robin"
+            @warn "Weighted Round-Robin (WRR) requires weights to be set beforehand -> falling back to Round-Robin" maxlog = 1
             
-            _set_scheduling_policy(:ROUND_ROBIN)
-            
-            _node = Threads.atomic_add!(torcalia_last_node, UInt(1)) % (ctx[].num_procs * TORCALIA_NUM_WORKERS[])
-            
-            return _node ÷ TORCALIA_NUM_WORKERS[]
+            return _assign_task(ROUND_ROBIN)
         end
 
         _node = Threads.atomic_add!(torcalia_last_node, UInt(1)) % (node_weights_cumsum[][end])
