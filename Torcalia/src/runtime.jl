@@ -209,9 +209,11 @@ Thread-safe priority queue.
 Wraps `DataStructures.PriorityQueue`.
 """
 mutable struct ConcurrentPriorityQueue{T}
-    queue::PriorityQueue{T, UInt}
+    queue::PriorityQueue{Int, Tuple{UInt, Int}}
+    items::Dict{Int, T}
+    seq::Int
     lock::Threads.SpinLock
-    ConcurrentPriorityQueue{T}() where T = new(PriorityQueue{T, UInt}(Base.Order.Reverse), Threads.SpinLock())
+    ConcurrentPriorityQueue{T}() where T = new(PriorityQueue{Int, Tuple{UInt, Int}}(Base.Order.Reverse), Dict{Int, T}(), 0, Threads.SpinLock())
 end
 
 """
@@ -222,7 +224,10 @@ Adds a task `item` with the specified `priority` to the `priority_queue`.
 function Base.push!(priority_queue::ConcurrentPriorityQueue{T}, item::T, priority::UInt) where T
     lock(priority_queue.lock)
     try
-        push!(priority_queue.queue, item => priority)
+        priority_queue.seq += 1
+        
+        priority_queue.items[priority_queue.seq] = item
+        push!(priority_queue.queue, priority_queue.seq => (priority, -priority_queue.seq))
     finally
         unlock(priority_queue.lock)
     end
@@ -236,7 +241,11 @@ Remove and return the highest-priority item, or nothing if `priority_queue` is e
 function _maybepopfirst!(priority_queue::ConcurrentPriorityQueue{T}) where T
     lock(priority_queue.lock)
     try
-        return isempty(priority_queue.queue) ? nothing : Some(popfirst!(priority_queue.queue).first)
+        isempty(priority_queue.queue) && return nothing
+        
+        seq = popfirst!(priority_queue.queue).first
+        
+        return Some(pop!(priority_queue.items, seq))
     finally
         unlock(priority_queue.lock)
     end
@@ -1831,35 +1840,26 @@ function starmap(
     args::Tuple = (), 
     kwargs...)
 
-    T = Base.promote_typeof(func(iterable[1]..., args...; kwargs...)) 
+    chunksize = something(chunksize, max(cld(length(iterable), ctx[].num_procs * TORCALIA_NUM_WORKERS[]), 1))
 
-   chunksize = something(chunksize, max(cld(length(iterable), ctx[].num_procs * TORCALIA_NUM_WORKERS[]), 1))
-
-    _wrapper = x -> T(func(x..., args...; kwargs...))
+    _wrapper = x -> func(x..., args...; kwargs...)
     
-   futures = if chunksize == 1
+    futures = if chunksize == 1
         [submit(_wrapper, x; node = node, counted = counted, forced_node = forced_node, priority = priority) for x in iterable]
     
     else
-        _ch_wrapper = ch -> begin 
-            out = Vector{T}(undef, length(ch))
-            
-            @inbounds for (i,x) in enumerate(ch)
-                out[i] = func(x..., args...; kwargs...)
-            end
-            
-            out
-        end
+        _ch_wrapper = ch -> [func(x..., args...; kwargs...) for x in ch]
         
         [submit(_ch_wrapper, ch; node = node, counted = counted, forced_node = forced_node, priority = priority) 
-        for ch in Iterators.partition(iterable, chunksize)]
+                for ch in Iterators.partition(iterable, chunksize)]
     end
 
     _waitspec(futures, false)
     
     results = [result(t) for t in futures]
     
-    chunksize == 1 ? results : foldl(vcat, results, init = T[])
+    # Narrow the element type of the collected results (e.g., `Vector{Any}` -> `Vector{Int}`)
+    identity.(chunksize == 1 ? results : Base.reduce(vcat, results))
 end
 
 """
