@@ -1,6 +1,6 @@
 name = "Torcalia"
 uuid = "16cf1e7d-f62f-4567-909e-e9838ca534eb"
-version = "0.1.1"
+version = "0.1.2"
 authors = ["Argiris Sofotasios <a.sofotasios@ceid.upatras.gr>", "Dimitris Metaxakis", "Chrysostomos Stylios", "Panagiotis Hadjidoukas"]
 
 [deps]

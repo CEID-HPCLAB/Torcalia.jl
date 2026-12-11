@@ -24,8 +24,8 @@ authors:
     given-names: Panagiotis
     affiliation: University of Patras
     orcid: "https://orcid.org/0000-0002-2528-7568"
-version: "0.1.1"
-date-released: "2026-12-09"
+version: "0.1.2"
+date-released: "2026-12-11"
 doi: 10.5281/zenodo.24469593
 license: MIT
 repository-code: "https://github.com/CEID-HPCLAB/Torcalia.jl"
