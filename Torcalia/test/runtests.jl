@@ -63,8 +63,12 @@ const RUNTIME_SUITES = ["tasks.jl", "skeletons.jl", "distributed.jl"]
 
 const MULTIPROCESS_SUITES = ["workers.jl"]
 
+const ARGODSM_SUITES = ["argodsm.jl"]
+
+const LIBARGO = joinpath(@__DIR__, "..", "src", "argodsm", "lib", "libargo.so")
+
 const SELECTED = let s = get(ENV, "TORCALIA_TEST_SUITES", "")
-    isempty(strip(s)) ? vcat(STANDALONE_SUITES, SERIAL_SUITES, RUNTIME_SUITES, MULTIPROCESS_SUITES) : [endswith(x, ".jl") ? x : x * ".jl" for x in strip.(split(s, ','))]
+    isempty(strip(s)) ? vcat(STANDALONE_SUITES, SERIAL_SUITES, RUNTIME_SUITES, MULTIPROCESS_SUITES, ARGODSM_SUITES) : [endswith(x, ".jl") ? x : x * ".jl" for x in strip.(split(s, ','))]
 end
 
 """
@@ -147,6 +151,19 @@ end
         
         @testset "$file [np = $np, threads = $nt]" begin
             @test run_suite(file, np, nt)
+        end
+    end
+
+    for (np, nt) in CONFIGS, file in ARGODSM_SUITES
+        (file in SELECTED && np > 1) || continue
+
+        @testset "$file [np = $np, threads = $nt]" begin
+            if isfile(LIBARGO)
+                @test run_suite(file, np, nt)
+            else
+                @info "Skipping $file: the ArgoDSM library is not built (run ArgoDSM/build.sh)"
+                @test_skip run_suite(file, np, nt)
+            end
         end
     end
 end
