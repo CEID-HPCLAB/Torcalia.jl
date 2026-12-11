@@ -172,9 +172,6 @@ function __init__()
     TORCALIA_MANAGER_YIELDTIME[] = (arg = tryparse(Float64, Base.get(ENV, "TORCALIA_MANAGER_YIELDTIME", "0.01"))) === nothing ? 0.01 : arg
     TORCALIA_WORKER_YIELDTIME[] = (arg = tryparse(Float64, Base.get(ENV, "TORCALIA_WORKER_YIELDTIME", "0.01"))) === nothing ? 0.01 : arg
     
-    # Configure the task distribution policy via the `TORCALIA_DISTRIBUTION_POLICY` env variable (default: ROUND_ROBIN)
-    TORCALIA_DISTRIBUTION_POLICY[] = _parse_policy(Base.get(ENV, "TORCALIA_DISTRIBUTION_POLICY", "ROUND_ROBIN"))
-    
     # Thread-safe, multi-level (hierarchical) queue for low-priority (general-purpose) tasks
     for _ in 1:TORCALIA_QUEUE_LEVELS
         push!(torcalia_queue, ConcurrentQueue{Union{Dict{Symbol, Any}, Nothing}}())
@@ -191,6 +188,10 @@ function _mpi_init()
     
     comm = MPI.Comm_dup(MPI.COMM_WORLD)
     ctx[] = MPIContext(comm, UInt(MPI.Comm_rank(comm)), UInt(MPI.Comm_size(comm)))
+
+    # Configure the task distribution policy via the `TORCALIA_DISTRIBUTION_POLICY` env variable (default: ROUND_ROBIN)
+    # Parsed after MPI is initialized, since an invalid policy is reported by MPI rank 0 only
+    TORCALIA_DISTRIBUTION_POLICY[] = _parse_policy(Base.get(ENV, "TORCALIA_DISTRIBUTION_POLICY", "ROUND_ROBIN"))
 
     nthreads = Threads.nthreads()
     
