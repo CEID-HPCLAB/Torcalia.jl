@@ -11,9 +11,10 @@
 
 # Torcalia.jl: An MPI-based Runtime System for Asynchronous Task Parallelism in Julia
 
-[![CI](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml)
-[![Examples](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml)
-[![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)
+[![CI](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml/badge.svg?branch=ArgoDSM)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml?query=branch%3AArgoDSM)
+[![Examples](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml/badge.svg?branch=ArgoDSM)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml?query=branch%3AArgoDSM)
+[![ArgoDSM](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml/badge.svg?branch=ArgoDSM)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml)
+[![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/ArgoDSM/graph/badge.svg)](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)<br>
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.24469593.svg)](https://doi.org/10.5281/zenodo.24469593)
