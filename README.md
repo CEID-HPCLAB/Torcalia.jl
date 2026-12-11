@@ -472,6 +472,7 @@ Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s
 | Suite | Coverage |
 |:-----:|:--------:|
 | [`aqua.jl`](./Torcalia/test/suites/aqua.jl) | Code quality checks with [Aqua.jl](https://github.com/JuliaTesting/Aqua.jl): method ambiguities, type piracy, stale dependencies, compat bounds, undefined exports, persistent tasks |
+| [`startup.jl`](./Torcalia/test/suites/startup.jl) | Checks performed when the package is loaded (e.g., rejection of interactive threads) |
 | [`unit.jl`](./Torcalia/test/suites/unit.jl) | Public API, configuration, thread-safe priority queue, scheduling-policy parsing, task assignment, logger (single process, runtime not launched) |
 | [`tasks.jl`](./Torcalia/test/suites/tasks.jl) | Task submission and synchronization, positional/keyword arguments, data dependencies (task DAGs), nested parallelism, callbacks, task priorities |
 | [`skeletons.jl`](./Torcalia/test/suites/skeletons.jl) | `map`, `starmap`, `reduce`, `mapReduce`, `filter`, `mapPairs`, `mapPairsReduce`, `scan`, `map_async`, `starmap_async` |
@@ -483,7 +484,7 @@ To run the complete test suite, execute the following command from the repositor
 julia --project=Torcalia -e 'using Pkg; Pkg.test()'
 ```
 
-By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, and `2x3` configurations (`<MPI processes>x<threads per process>`), while `workers.jl` is executed only with the configurations that use more than one MPI process. The `aqua.jl` suite is executed once, as a single Julia process without `mpiexec`. The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
+By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, and `2x3` configurations (`<MPI processes>x<threads per process>`), while `workers.jl` is executed only with the configurations that use more than one MPI process. The `aqua.jl` and `startup.jl` suites are executed once, as single Julia processes without `mpiexec`. The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
 ```bash
 TORCALIA_TEST_CONFIGS="2x2,4x2" TORCALIA_TEST_SUITES="tasks,distributed" TORCALIA_TEST_TIMEOUT=600 \
   julia --project=Torcalia -e 'using Pkg; Pkg.test()'
