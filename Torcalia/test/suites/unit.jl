@@ -105,6 +105,21 @@ const RT = Torc.runtime
         @test popped[] == n
         @test all(==(1), seen)
         @test isempty(q)
+
+        q = RT.ConcurrentPriorityQueue{String}()
+        
+        foreach(x -> push!(q, x, UInt(2)), ["a", "b", "c"]); push!(q, "high", UInt(3)); push!(q, "d", UInt(2))
+        
+        @test [something(RT._maybepopfirst!(q)) for _ in 1:5] == ["high", "a", "b", "c", "d"]
+
+        q = RT.ConcurrentPriorityQueue{Dict{Symbol, Any}}()
+        task = Dict{Symbol, Any}(:id => 1, :dependent => Any[])
+        
+        push!(q, task, UInt(3)); push!(task[:dependent], :other)
+        
+        @test something(RT._maybepopfirst!(q)) === task
+        @test isempty(q)
+        @test isempty(q.items)
     end
 
     @testset "distribution policy parsing" begin
