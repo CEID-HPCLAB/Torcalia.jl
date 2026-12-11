@@ -502,8 +502,7 @@ julia --project=Torcalia -e 'using Pkg; Pkg.test()'
 
 By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, and `2x3` configurations (`<MPI processes>x<threads per process>`), while `workers.jl` is executed only with the configurations that use more than one MPI process. The `aqua.jl` and `startup.jl` suites are executed once, as single Julia processes without `mpiexec`. The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
 ```bash
-TORCALIA_TEST_CONFIGS="2x2,4x2" TORCALIA_TEST_SUITES="tasks,distributed" TORCALIA_TEST_TIMEOUT=600 \
-  julia --project=Torcalia -e 'using Pkg; Pkg.test()'
+TORCALIA_TEST_CONFIGS="2x2,4x2" TORCALIA_TEST_SUITES="tasks,distributed" TORCALIA_TEST_TIMEOUT=600 julia --project=Torcalia -e 'using Pkg; Pkg.test()'
 ```
 
 All examples can also be executed (each with the number of MPI processes and threads stated in its header) with:
