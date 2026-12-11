@@ -49,7 +49,9 @@ end
     end
 
     @testset "default threadpool only" begin
-        ok, output = load_torcalia("1,0")
+        ok, output = load_torcalia(VERSION >= v"1.12" ? "1,0" : "1")
+        
+        ok || println(output)
         
         @test ok
     end
