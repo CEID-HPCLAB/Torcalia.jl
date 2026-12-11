@@ -183,13 +183,23 @@ Overall, `Torcalia` aims to extend Julia's HPC ecosystem by providing a **portab
 
 ## Installation
 
+> [!IMPORTANT]
+> `Torcalia` has been tested with Julia `version 1.11` and `1.12`. Ensure that one of these versions is installed on your system before proceeding.
+
 Clone the repository and navigate to the project directory:
 ```bash
 git clone https://github.com/CEID-HPCLAB/Torcalia.jl.git
 cd Torcalia.jl
 ```
-> [!IMPORTANT]
-> `Torcalia` has been tested with Julia `version 1.11` and `1.12`. Ensure that one of these versions is installed on your system before proceeding.
+
+Alternatively, to use `Torcalia` in your own Julia project without cloning the repository, add it directly from GitHub:
+```julia
+julia> using Pkg
+julia> Pkg.add(url = "https://github.com/CEID-HPCLAB/Torcalia.jl", subdir = "Torcalia", rev = "v0.1.2")
+```
+
+> [!NOTE]
+> `Pkg.add` records the source of the package in the `[sources]` section of your project's `Project.toml`, pinned to the given release (`rev`). The examples, the experiments and the `ArgoDSM` integration require a clone of the repository.
 
 ### Dependencies
 
@@ -202,23 +212,6 @@ julia> Pkg.instantiate()
 
 > [!WARNING]
 > By default, [MPI.jl](https://github.com/JuliaParallel/MPI.jl) uses `MPICH_jll` on non-Windows platforms and `MicrosoftMPI_jll` on Windows. No separate MPI installation is required. To use a different MPI implementation, configure the desired backend using [MPIPreferences.jl](https://juliaparallel.org/MPI.jl/stable/reference/mpipreferences/). For details, see the [MPI.jl configuration guide](https://juliaparallel.org/MPI.jl/stable/configuration/).
-
-> [!WARNING]
-> The `main` branch of the `Torcalia.jl` repository does not include [ArgoDSM](https://github.com/etascale/argodsm) integration. To use `Torcalia` with DSM support provided by `ArgoDSM` first check out the [*`ArgoDSM`*](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM) branch and then install the required dependencies by executing the commands listed above.
-
-### ArgoDSM Integration
-
-To enable DSM support in the `Torcalia` runtime environment, after activating the project environment and installing the required dependencies, execute the following commands to build and configure `ArgoDSM`:
-```bash
-cd ArgoDSM
-bash build.sh
-```
-
-> [!NOTE]
-> The compiled libraries are placed in `Torcalia/argodsm/src/libs`.
-
-> [!NOTE]
-> To disable `ArgoDSM` runtime statistics, set the `ARGO_PRINT_STATISTICS` environment variable to `0` before launching the application.
 
 To make `Torcalia` available in your Julia environment, activate the environment and add the local package:
 ```julia
@@ -237,6 +230,28 @@ julia> Pkg.add("MPI")
 
 > [!IMPORTANT] 
 > `mpiexecjl` is a project-aware MPI launcher provided by [MPI.jl](https://github.com/JuliaParallel/MPI.jl). Since different Julia projects can be configured to use different MPI implementations, selecting the appropriate `mpiexec` executable can otherwise be cumbersome. The `mpiexecjl` wrapper addresses this by selecting the launcher associated with the specified Julia project through the `--project` option. To use it, run `MPI.install_mpiexecjl` in the `Julia REPL` after loading MPI, and add the installation directory (by default, `~/.julia/bin`) to your `PATH`. For further details, see the [MPI.jl documentation](https://juliaparallel.org/MPI.jl/stable/usage/#Julia-wrapper-for-mpiexec).
+
+### ArgoDSM Integration
+
+> [!WARNING]
+> The `main` branch of the `Torcalia.jl` repository does not include [ArgoDSM](https://github.com/etascale/argodsm) integration. To use `Torcalia` with DSM support provided by `ArgoDSM`, clone the [*`ArgoDSM`*](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM) branch instead (`git clone -b ArgoDSM https://github.com/CEID-HPCLAB/Torcalia.jl.git`) and install the dependencies as described [above](#dependencies).
+
+Building `ArgoDSM` requires `git`, `CMake`, a C/C++ compiler and the `libnuma` development files. On Debian/Ubuntu, they can be installed with:
+```bash
+sudo apt-get install git cmake g++ libnuma-dev
+```
+
+To enable DSM support in the `Torcalia` runtime environment, after activating the project environment and installing the required dependencies, execute the following commands to build and configure `ArgoDSM`:
+```bash
+cd ArgoDSM
+bash build.sh
+```
+
+> [!NOTE]
+> The compiled libraries are placed in `Torcalia/argodsm/src/libs`.
+
+> [!NOTE]
+> To disable `ArgoDSM` runtime statistics, set the `ARGO_PRINT_STATISTICS` environment variable to `0` before launching the application.
 
 ### Quick Start
 
@@ -3266,14 +3281,14 @@ bash run_workload4.sh # Mandelbrot Set Computation
 ### Dagger
 
 To reproduce the reported results for the `Dagger` runtime system (Figure 3 in the paper), first ensure that `Dagger` is installed in the active Julia environment by starting the `Julia REPL` from the repository root and running the following commands:
-```bash
+```julia
 julia> using Pkg
 julia> Pkg.activate("./experiments")
 julia> using Dagger
 ```
 
 If `Dagger` is not installed in the active environment, install the required dependencies by running:
-```bash
+```julia
 julia> Pkg.instantiate()
 ```
 
