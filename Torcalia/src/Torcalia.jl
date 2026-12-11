@@ -31,23 +31,26 @@ export add_worker, argo_barrier, argo_init, filter, get, gettime, init, input, k
        shw_alloc, spmd, starmap, starmap_async, submit, submit_wait,
        Future, TaskPriority, TaskPriorityLevel
 
+# The following queries initialize MPI on first use if the runtime system has not been launched yet (see `runtime._mpi_init()`);
+# with ArgoDSM, call `argo_init` before any of them
+
 # MPI rank of the calling process (0-based)
-const node_id = () -> Int(runtime.ctx[].rank) 
+const node_id = () -> (runtime._mpi_init(); Int(runtime.ctx[].rank))
 
 # Total number of MPI processes in Torcalia's runtime engine
-const num_nodes = () -> Int(runtime.ctx[].num_procs) 
+const num_nodes = () -> (runtime._mpi_init(); Int(runtime.ctx[].num_procs))
 
 # Number of Julia worker threads per MPI process
-const num_local_workers = () -> Int(runtime.TORCALIA_NUM_WORKERS[]) 
+const num_local_workers = () -> (runtime._mpi_init(); Int(runtime.TORCALIA_NUM_WORKERS[]))
 
 # Total number of Julia worker threads across all MPI processes
-const num_workers = () -> Int(runtime.ctx[].num_procs) * Int(runtime.TORCALIA_NUM_WORKERS[])
+const num_workers = () -> (runtime._mpi_init(); Int(runtime.ctx[].num_procs) * Int(runtime.TORCALIA_NUM_WORKERS[]))
 
 # ID of the calling Julia worker thread within its MPI process (1-based) (local ID)
-const worker_local_id = () -> Int(runtime._torcalia_tls_get_id()) 
+const worker_local_id = () -> (runtime._mpi_init(); Int(runtime._torcalia_tls_get_id()))
 
 # ID of the calling Julia worker thread across all MPI processes (1-based) (global ID)
-const worker_id = () -> Int(runtime.ctx[].rank) * Int(runtime.TORCALIA_NUM_WORKERS[]) + Int(runtime._torcalia_tls_get_id()) 
+const worker_id = () -> (runtime._mpi_init(); Int(runtime.ctx[].rank) * Int(runtime.TORCALIA_NUM_WORKERS[]) + Int(runtime._torcalia_tls_get_id()))
 
 enable_stealing() = (runtime._enable_stealing()) # Enables the work stealing mechanism (Default: disabled)
 disable_stealing() = (runtime._disable_stealing()) # Disables the work stealing mechanism

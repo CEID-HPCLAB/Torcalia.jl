@@ -51,6 +51,7 @@ const TORCALIA_NUM_WORKERS = Ref{UInt}(0)
 
 const TORCALIA_USE_MANAGER = Ref{Bool}(false)
 const TORCALIA_INIT_NODES = Ref{Int}(0)
+const TORCALIA_MPI_READY = Ref{Bool}(false)
 
 const TORCALIA_STEALING_ENABLED = Ref{Bool}(false)
 
@@ -179,6 +180,8 @@ function __init__()
 end
 
 function _mpi_init()
+    TORCALIA_MPI_READY[] && return
+
     # Initialize the MPI environment only if it has not been initialized yet (Required for ArgoDSM integration)
     if !MPI.Initialized()
         MPI.Init(threadlevel = MPI.THREAD_MULTIPLE)
@@ -217,6 +220,8 @@ function _mpi_init()
     for i in 1:num_workers
         torcalia_tls_curr_task[i] = Ref{Dict{Symbol, Any}}()
     end
+
+    TORCALIA_MPI_READY[] = true
 end
 
 """
