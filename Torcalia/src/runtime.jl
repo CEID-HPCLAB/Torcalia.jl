@@ -186,6 +186,13 @@ function _mpi_init()
     ctx[] = MPIContext(comm, UInt(MPI.Comm_rank(comm)), UInt(MPI.Comm_size(comm)))
 
     nthreads = Threads.nthreads()
+
+    # Torcalia assigns its roles (main, workers, manager) by thread ID, assuming that all threads belong to the default threadpool
+    # Since Julia 1.12, `--threads=N` also starts one interactive thread by default, which must be disabled (`--threads=N,0`)
+    if Threads.nthreads(:interactive) > 0
+        ctx[].rank == 0 && @error "Torcalia does not support interactive threads: launch Julia with `--threads=N,0` instead of `--threads=N`"
+        MPI.Abort(ctx[].comm, 1)
+    end
     
     multiprocess = ctx[].num_procs > 1
     
