@@ -520,7 +520,7 @@ Torcalia [node 1]: created = 0, executed = 4, stole = 0, stolen = 0, steal_attem
 Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s
 ```
 
-### Test Suite and Continuous Integration\
+### Test Suite and Continuous Integration
 
 `Torcalia` ships with an automated test suite in [`Torcalia/test`](./Torcalia/test). Because the runtime engine is initialized once per process and its behavior depends on the number of MPI processes and Julia threads, the test driver ([`runtests.jl`](./Torcalia/test/runtests.jl)) launches each test suite as a separate MPI job (via the `mpiexec` provided by [MPI.jl](https://github.com/JuliaParallel/MPI.jl)) under several configurations:
 
