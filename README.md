@@ -186,6 +186,7 @@ Overall, `Torcalia` aims to extend Julia's HPC ecosystem by providing a **portab
 > [!IMPORTANT]
 > `Torcalia` has been tested with Julia `version 1.11` and `1.12`. Ensure that one of these versions is installed on your system before proceeding.
 
+> [!NOTE]
 > For Julia `version 1.13` and `1.14`, use the [*`julia-1.13-1.14`*](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/julia-1.13-1.14) branch instead (`git clone -b julia-1.13-1.14 https://github.com/CEID-HPCLAB/Torcalia.jl.git`). The latest release of `ConcurrentCollections.jl` (`v0.1.1`) fails to load on these Julia versions ([JuliaConcurrent/ConcurrentCollections.jl#66](https://github.com/JuliaConcurrent/ConcurrentCollections.jl/issues/66)). A fix has been submitted upstream ([#67](https://github.com/JuliaConcurrent/ConcurrentCollections.jl/pull/67), [#68](https://github.com/JuliaConcurrent/ConcurrentCollections.jl/pull/68)), and the `julia-1.13-1.14` branch uses it until a new release is available. See [Julia 1.13 and 1.14 Support](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/julia-1.13-1.14#julia-113-and-114-support) for details.
 
 Clone the repository and navigate to the project directory:
