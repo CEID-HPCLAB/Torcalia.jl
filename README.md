@@ -11,18 +11,21 @@
 
 # Torcalia.jl: An MPI-based Runtime System for Asynchronous Task Parallelism in Julia
 
-[![CI](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml)
-[![Examples](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml)
+[![CI](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml/badge.svg?branch=julia-1.13-1.14)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml)
+[![Examples](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml/badge.svg?branch=julia-1.13-1.14)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/Examples.yml)
 [![ArgoDSM](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml/badge.svg?branch=ArgoDSM)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml)
-[![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)
+[![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/julia-1.13-1.14/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)<br>
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.24469593.svg)](https://doi.org/10.5281/zenodo.24469593)
 [![Release](https://img.shields.io/github/v/release/CEID-HPCLAB/Torcalia.jl?color=orange)](https://github.com/CEID-HPCLAB/Torcalia.jl/releases/latest)
 [![License](https://img.shields.io/badge/License-MIT-FFDEAD)](https://opensource.org/licenses/MIT)<br>
-[![Julia](https://img.shields.io/badge/Julia-1.11%20%7C%201.12-purple?logo=julia&logoColor=white)](https://julialang.org)
+[![Julia](https://img.shields.io/badge/Julia-1.13%20%7C%201.14-purple?logo=julia&logoColor=white)](https://julialang.org)
 ![HPC](https://img.shields.io/badge/High--Performance%20Computing-HPC-green)
 ![AMT](https://img.shields.io/badge/Parallel%20Programming-AMT-00599C)
+
+> [!IMPORTANT]
+> You are on the `julia-1.13-1.14` branch, which adds support for Julia `version 1.13` and `1.14`. The source code of `Torcalia` is identical to `main`; only the installation of one dependency differs (see [Julia 1.13 and 1.14 Support](#julia-113-and-114-support)). For Julia `version 1.11` and `1.12`, use the `main` branch.
 
 **Torcalia.jl** is a platform-agnostic, high-performance package for **asynchronous many-task (AMT) parallelism** in Julia. Built on top of **Message Passing Interface (MPI)** and Julia's native multithreading, it employs a decentralized model to dynamically orchestrate the concurrent execution of tasks across both shared and distributed memory platforms. 
 
@@ -36,6 +39,7 @@ By combining intra-node **work sharing** with inter-node **work stealing**, Torc
   - [Related Work](#related-work)
   - [Torcalia.jl](#torcaliajl)
 - [Installation](#installation)
+  - [Julia 1.13 and 1.14 Support](#julia-113-and-114-support)
   - [Dependencies](#dependencies)
   - [ArgoDSM Integration](#argodsm-integration)
   - [Quick Start](#quick-start)
@@ -184,22 +188,50 @@ Overall, `Torcalia` aims to extend Julia's HPC ecosystem by providing a **portab
 ## Installation
 
 > [!IMPORTANT]
-> `Torcalia` has been tested with Julia `version 1.11` and `1.12`. Ensure that one of these versions is installed on your system before proceeding.
+> `Torcalia` has been tested with Julia `version 1.13` and `1.14`. Ensure that one of these versions is installed on your system before proceeding.
 
 Clone the repository and navigate to the project directory:
 ```bash
-git clone https://github.com/CEID-HPCLAB/Torcalia.jl.git
+git clone -b julia-1.13-1.14 https://github.com/CEID-HPCLAB/Torcalia.jl.git
 cd Torcalia.jl
 ```
 
-Alternatively, to use `Torcalia` in your own Julia project without cloning the repository, add it directly from GitHub:
+Alternatively, to use `Torcalia` in your own Julia project without cloning the repository, add the fixed `ConcurrentCollections.jl` and then `Torcalia` directly from GitHub:
 ```julia
 julia> using Pkg
-julia> Pkg.add(url = "https://github.com/CEID-HPCLAB/Torcalia.jl", subdir = "Torcalia", rev = "v0.1.2")
+julia> Pkg.add(url = "https://github.com/Sofosss/ConcurrentCollections.jl", rev = "cae3163fad483e1b180c4172acaa7b2fcde07efa")
+julia> Pkg.add(url = "https://github.com/CEID-HPCLAB/Torcalia.jl", subdir = "Torcalia", rev = "julia-1.13-1.14")
 ```
 
 > [!NOTE]
-> `Pkg.add` records the source of the package in the `[sources]` section of your project's `Project.toml`, pinned to the given release (`rev`). The examples, the experiments and the `ArgoDSM` integration require a clone of the repository.
+> `Pkg.add` records the source of each package in the `[sources]` section of your project's `Project.toml`. Adding the fixed `ConcurrentCollections.jl` explicitly pins it in your own project, regardless of how the `[sources]` entries of dependencies are resolved (see [Julia 1.13 and 1.14 Support](#julia-113-and-114-support)). The examples, the experiments and the `ArgoDSM` integration require a clone of the repository.
+
+### Julia 1.13 and 1.14 Support
+
+> [!IMPORTANT]
+> This section applies to the `julia-1.13-1.14` branch. The `main` branch supports Julia `version 1.11` and `1.12` and is kept unchanged.
+
+The source code of `Torcalia` on this branch is identical to `main`. The only difference is how the [ConcurrentCollections.jl](https://github.com/JuliaConcurrent/ConcurrentCollections.jl) dependency is installed.
+
+`Torcalia` uses `ConcurrentQueue` from `ConcurrentCollections.jl`, whose latest release (`v0.1.1`, April 2022) fails to precompile on Julia `version 1.13` and `1.14` ([JuliaConcurrent/ConcurrentCollections.jl#66](https://github.com/JuliaConcurrent/ConcurrentCollections.jl/issues/66)):
+```
+ERROR: LoadError: UndefVarError: `inttypes` not defined in `ConcurrentCollections.Implementations.UnsafeAtomics`
+```
+
+The package builds its atomic operations on two internal bindings of `Base.Threads`, `inttypes` and `llvmtypes`, which no longer exist, and on hand-written LLVM IR that assumes pointers are passed as integers. The fix reimplements these operations with Julia's public pointer atomics (`unsafe_load`, `unsafe_store!`, `unsafe_replace!`, `unsafe_swap!`, `unsafe_modify!`) while preserving the same memory orderings. It has been submitted upstream ([#67](https://github.com/JuliaConcurrent/ConcurrentCollections.jl/pull/67), [#68](https://github.com/JuliaConcurrent/ConcurrentCollections.jl/pull/68)), and all 4723 tests of `ConcurrentCollections.jl` pass on Julia `1.13.5`, `1.14.0-beta2` and nightly.
+
+Until a fixed release is available, this branch uses commit [`cae3163`](https://github.com/Sofosss/ConcurrentCollections.jl/commit/cae3163fad483e1b180c4172acaa7b2fcde07efa) of [Sofosss/ConcurrentCollections.jl](https://github.com/Sofosss/ConcurrentCollections.jl):
+
+| File | Change compared to `main` |
+|:----:|:-------------------------:|
+| [`Torcalia/Project.toml`](./Torcalia/Project.toml) | `[compat] julia = "1.13 - 1.14"` and a `[sources]` entry for `ConcurrentCollections.jl` |
+| [`.github/workflows`](./.github/workflows) | Tests and examples run on Julia `1.13` and `1.14` |
+
+> [!NOTE]
+> `Pkg.instantiate()` installs the fixed `ConcurrentCollections.jl` automatically in the `Torcalia/` and `examples/` environments. The `experiments/` environment and the reported results correspond to Julia `v1.12.4`; to reproduce them, use the `main` branch.
+
+> [!TIP]
+> Once a fixed `ConcurrentCollections.jl` is released, remove its `[sources]` entries from `Torcalia/Project.toml` and `examples/Project.toml`, set its `[compat]` entry to the new version, and run `Pkg.update("ConcurrentCollections")` in both environments.
 
 ### Dependencies
 
@@ -235,6 +267,13 @@ julia> Pkg.add("MPI")
 
 > [!WARNING]
 > The `main` branch of the `Torcalia.jl` repository does not include [ArgoDSM](https://github.com/etascale/argodsm) integration. To use `Torcalia` with DSM support provided by `ArgoDSM`, clone the [*`ArgoDSM`*](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM) branch instead (`git clone -b ArgoDSM https://github.com/CEID-HPCLAB/Torcalia.jl.git`) and install the dependencies as described [above](#dependencies).
+
+The *`ArgoDSM`* branch targets Julia `version 1.11` and `1.12`. To use it with Julia `version 1.13` or `1.14`, set `julia = "1.13 - 1.14"` in the `[compat]` section of `Torcalia/Project.toml` and add the fixed `ConcurrentCollections.jl` (see [Julia 1.13 and 1.14 Support](#julia-113-and-114-support)) by running the following commands in the `Julia REPL` from the repository root:
+```julia
+julia> using Pkg
+julia> Pkg.activate("./Torcalia")
+julia> Pkg.add(url = "https://github.com/Sofosss/ConcurrentCollections.jl", rev = "cae3163fad483e1b180c4172acaa7b2fcde07efa")
+```
 
 Building `ArgoDSM` requires `git`, `CMake`, a C/C++ compiler and the `libnuma` development files. On Debian/Ubuntu, they can be installed with:
 ```bash
@@ -481,7 +520,7 @@ Torcalia [node 1]: created = 0, executed = 4, stole = 0, stolen = 0, steal_attem
 Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s
 ```
 
-### Test Suite and Continuous Integration
+### Test Suite and Continuous Integration\
 
 `Torcalia` ships with an automated test suite in [`Torcalia/test`](./Torcalia/test). Because the runtime engine is initialized once per process and its behavior depends on the number of MPI processes and Julia threads, the test driver ([`runtests.jl`](./Torcalia/test/runtests.jl)) launches each test suite as a separate MPI job (via the `mpiexec` provided by [MPI.jl](https://github.com/JuliaParallel/MPI.jl)) under several configurations:
 
@@ -514,10 +553,10 @@ The test suite is continuously validated on the following platforms:
 
 | Operating system | Julia | MPI implementation |
 |:----------------:|:-----:|:------------------:|
-| Linux (Ubuntu, x86-64) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
-| macOS (Apple Silicon) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
+| Linux (Ubuntu, x86-64) | 1.13, 1.14 | MPICH (via `MPICH_jll`) |
+| macOS (Apple Silicon) | 1.13, 1.14 | MPICH (via `MPICH_jll`) |
 
-The test suite runs automatically on GitHub Actions ([`CI.yml`](./.github/workflows/CI.yml)) for Julia `1.11` and `1.12` on Linux and macOS on every push and pull request, and the code coverage is reported to [Codecov](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl). All examples are executed by the [`Examples.yml`](./.github/workflows/Examples.yml) workflow.
+The test suite runs automatically on GitHub Actions ([`CI.yml`](./.github/workflows/CI.yml)) for Julia `1.13` and `1.14` on Linux and macOS on every push and pull request, and the code coverage is reported to [Codecov](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl). All examples are executed by the [`Examples.yml`](./.github/workflows/Examples.yml) workflow.
 
 ## Software Architecture
 
