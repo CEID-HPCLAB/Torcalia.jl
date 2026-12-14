@@ -27,7 +27,7 @@ Printf = "1"
 Random = "1"
 Test = "1"
 ThreadPinning = "1.1.1"
-julia = "1.11 - 1.12"
+julia = "1.13 - 1.14"
 
 [extras]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
@@ -36,3 +36,7 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
 test = ["Aqua", "Random", "Test"]
+
+[sources.ConcurrentCollections]
+url = "https://github.com/Sofosss/ConcurrentCollections.jl"
+rev = "cae3163fad483e1b180c4172acaa7b2fcde07efa"
