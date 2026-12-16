@@ -1287,6 +1287,9 @@ Torcalia [tasks]: average pending time = 0.149s, average execution time = 0.005s
 
 As described in the [Software Architecture](#software-architecture) section, task functions can accept *futures* (task descriptors) referring to the results of previously submitted tasks, thereby expressing *data dependencies*. The runtime system **automatically** detects these dependencies and **dynamically** schedules ready tasks across available processing units to exploit concurrency.
 
+> [!TIP]
+> To detect dependencies, `Torcalia` scans task arguments for *futures*. Arguments whose type cannot contain a future (e.g., arrays of numbers or of plain structs) are skipped at no cost, whereas containers with abstract element types (e.g., `Vector{Any}`) are scanned element by element. For large arguments, prefer concretely typed containers.
+
 This code example showcases how data dependencies between tasks are expressed in `Torcalia`, enabling *dependency-aware* dynamic task scheduling. Task `C` depends on the results of tasks `A` and `B` and is therefore scheduled only after both complete, whereas task `D` depends only on task `A` and can start as soon as `A` completes. Tasks `A` and `B` can be executed concurrently, as can tasks `C` and `D`, since they are independent of each other.
 
 ```julia
