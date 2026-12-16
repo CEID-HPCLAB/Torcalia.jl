@@ -292,6 +292,19 @@ end
 const torcalia_priority_queue = ConcurrentPriorityQueue{Dict{Symbol, Any}}()
 
 """
+    _nap(t::Float64)
+
+Suspends the calling OS thread for `t` seconds (at most `TORCALIA_MAX_NAP`) without involving libuv timers.
+"""
+@inline function _nap(t::Float64)
+    Libc.systemsleep(min(t, TORCALIA_MAX_NAP))
+
+    yield() # Let other runnable Julia tasks scheduled on this thread make progress
+
+    nothing
+end
+
+"""
     _torcalia_tls_get_id()::Int
 
 Returns the local ID of the calling Julia worker thread within its MPI process (1-based).
@@ -922,11 +935,11 @@ function steal()::Dict{Symbol, Any}
 
         _send(request, ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
 
-        flag = false
+        flag = false; backoff = 1e-6
         
         while !flag
             flag = MPI.Iprobe(ctx[].comm; source = node, tag = TORCALIA_STEAL_RESPONSE_TAG)
-            flag || sleep(TORCALIA_WORKER_YIELDTIME[])
+            flag || (_nap(backoff); backoff = min(2 * backoff, TORCALIA_WORKER_YIELDTIME[]))
         end
 
         response = MPI.recv(ctx[].comm; source = node, tag = TORCALIA_STEAL_RESPONSE_TAG)
@@ -953,11 +966,11 @@ function manager_thread()
     notify(manager_thread_lock)
     
     while true
-        flag, status = false, nothing
+        flag, status = false, nothing; backoff = 1e-6
         
         while !flag
             flag, status = MPI.Iprobe(ctx[].comm, MPI.Status; source = MPI.ANY_SOURCE, tag = TORCALIA_MANAGER_TAG)
-            flag || sleep(TORCALIA_MANAGER_YIELDTIME[])
+            flag || (_nap(backoff); backoff = min(2 * backoff, TORCALIA_MANAGER_YIELDTIME[]))
         end
         
         task = MPI.recv(ctx[].comm; source = status.source, tag = TORCALIA_MANAGER_TAG)
@@ -1314,11 +1327,11 @@ Blocks the calling thread until the main thread of all MPI nodes reaches the bar
 function _remote_workers_sync()
     req = MPI.Ibarrier(ctx[].comm)
     
-    flag = false
+    flag = false; backoff = 1e-6
     
     while !flag
         flag = MPI.Test(req)
-        flag || sleep(TORCALIA_WORKER_YIELDTIME[])  
+        flag || (_nap(backoff); backoff = min(2 * backoff, TORCALIA_WORKER_YIELDTIME[]))
     end
 
     nothing
