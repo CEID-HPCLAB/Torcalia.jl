@@ -29,6 +29,11 @@ import Torcalia as Torc
 const RT = Torc.runtime
 RT._mpi_init()
 
+struct PlainArgs; a::Vector{Float64}; n::Int; end
+struct FutureArgs; f::Torc.Future; end
+struct AnyArgs; x::Any; end
+mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
+
 @testset "Torcalia unit tests" begin
 
     @testset "public API" begin
@@ -201,6 +206,18 @@ RT._mpi_init()
         with_logger(NullLogger()) do
             @test_throws ArgumentError Torc.submit(identity, 1; node = 7)
             @test_throws ArgumentError Torc.submit(identity, 1; node = -5)
+        end
+    end
+
+    @testset "dependency scan pruning" begin
+        for T in (Matrix{Float64}, Vector{Vector{Int}}, Vector{String}, Dict{Symbol, Float64},
+                  Tuple{Matrix{Float64}, Int}, Vector{Union{Nothing, Float64}}, PlainArgs, ListNode)
+            @test !RT._may_hold_future(T)
+        end
+
+        for T in (Torc.Future, Vector{Torc.Future}, Vector{Any}, Dict{Symbol, Any}, Tuple{Int, Torc.Future},
+                  Vector{Union{Nothing, Torc.Future}}, FutureArgs, AnyArgs)
+            @test RT._may_hold_future(T)
         end
     end
 end

@@ -1614,6 +1614,85 @@ function _finalize()
 end
 
 """
+    _type_may_hold_future(T, seen)::Bool
+
+Returns `false` if no value of type `T` can contain a `Future`, and `true` otherwise.
+
+Abstract element or field types are treated conservatively, since their values may be of any subtype.
+"""
+function _type_may_hold_future(@nospecialize(T), seen::Base.IdSet{Any})::Bool
+    T isa Union && return _type_may_hold_future(T.a, seen) || _type_may_hold_future(T.b, seen)
+
+    T === Union{} && return false
+    
+    isconcretetype(T) || return true
+    
+    T <: Future && return true
+    
+    (isbitstype(T) || T <: Union{Number, AbstractString, Symbol, Type, Module}) && return false
+
+    T in seen && return false
+    
+    push!(seen, T)
+
+    T <: AbstractArray && return _type_may_hold_future(eltype(T), seen)
+    T <: AbstractDict && return _type_may_hold_future(valtype(T), seen)
+
+    isstructtype(T) && return any(F -> _type_may_hold_future(F, seen), fieldtypes(T))
+
+    false
+end
+
+"""
+    _may_hold_future(::Type{T})::Bool
+
+Compile-time version of `_type_may_hold_future`: computed once per type and folded into the calling code.
+"""
+@generated _may_hold_future(::Type{T}) where {T} = _type_may_hold_future(T, Base.IdSet{Any}())
+
+"""
+    _scan_deps!(x, task::Dict{Symbol, Any}, deps::Base.RefValue{UInt})
+
+Recursively scans `x` for data dependencies of `task` on other pending tasks.
+
+Values whose type cannot contain a `Future` (e.g., arrays of numbers) are skipped in constant time.
+"""
+function _scan_deps!(x, task::Dict{Symbol, Any}, deps::Base.RefValue{UInt})
+    _may_hold_future(typeof(x)) || return nothing
+    
+    if x isa Future
+        lock(completed_tasks_lock) do
+            if x.desc[:state] != completed
+                deps[] += 1
+
+                lock(dependent_tasks_lock) do
+                    push!(x.desc[:dependent], task)
+                end 
+
+                Threads.atomic_add!(task[:deps], UInt(1))
+            end
+        end
+    
+    elseif x isa AbstractArray || x isa Tuple
+        for y in x
+            _scan_deps!(y, task, deps)
+        end
+    
+    elseif x isa AbstractDict
+        for y in values(x)
+            _scan_deps!(y, task, deps)
+        end
+    
+    else
+        for i in 1:nfields(x)
+            isdefined(x, i) && _scan_deps!(getfield(x, i), task, deps)
+        end
+    end
+
+    nothing
+end
+
+"""
     _capture_args_deps(task::Dict{Symbol, Any})::Bool
 
 Scans the arguments of the specified `task` to identify any data dependencies on other pending tasks.
@@ -1624,47 +1703,11 @@ and adds it to the dependent list of the task it depends on.
 Returns `true` if any dependencies were found, otherwise returns `false`.
 """
 function _capture_args_deps(task::Dict{Symbol, Any})::Bool
-    deps = UInt(0)
+    deps = Ref(UInt(0))
     
-    args = task[:args]; kwargs = task[:kwargs]
-
-    """
-        _scan(x)
-
-    Recursively scans `x` to identify any data dependencies on other pending tasks.
-    """
-    _scan(x) = begin
-        if x isa Number || x isa String || x isa Type || x === nothing
-            return
-        end
-        
-        if x isa Future
-            lock(completed_tasks_lock) do
-                if x.desc[:state] != completed
-                    deps += 1
-
-                    lock(dependent_tasks_lock) do
-                        push!(x.desc[:dependent], task)
-                    end 
-
-                    Threads.atomic_add!(task[:deps], UInt(1))
-                end
-            end
-        
-        elseif x isa AbstractArray || x isa Tuple
-            foreach(_scan, x)  
-        
-        elseif x isa AbstractDict
-            foreach(_scan, values(x))
-        
-        elseif isstructtype(typeof(x))
-            foreach(_scan, (getfield(x, f) for f in fieldnames(typeof(x))))
-        end
-    end
-
-    _scan(args); _scan(values(kwargs))
+    _scan_deps!(task[:args], task, deps); _scan_deps!(values(task[:kwargs]), task, deps)
     
-    deps > 0
+    deps[] > 0
 end
 
 """ 
