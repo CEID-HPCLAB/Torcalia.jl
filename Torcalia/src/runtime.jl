@@ -999,12 +999,6 @@ function manager_thread()
                 
                 native_task[:out] = task[:out]
 
-                sync_callback = !isnothing(native_task[:callback]) && !native_task[:async_callback]
-                
-                if !sync_callback
-                    lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
-                end
-                
                 native_task[:start_t] = task[:start_t]; native_task[:end_t] = task[:end_t]
                 
                 parent = unsafe_pointer_to_objref(Ptr{UInt}(native_task[:parent]))
@@ -1014,12 +1008,16 @@ function manager_thread()
 
                 _capture_time_stats(native_task[:submit_t], native_task[:start_t], native_task[:end_t])
 
+                sync_callback = !isnothing(native_task[:callback]) && !native_task[:async_callback]
+
                 if sync_callback
                     # The manager thread delegates the synchronous callback to a local worker thread, 
                     # so that it keeps serving MPI messages while the callback is executed
                     _delegate_sync_callback(native_task)
                 
                 else
+                    lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
+
                     !isnothing(native_task[:callback]) ? exec_task_callback(native_task) : nothing
                     
                     _release_dependent_tasks(native_task)
