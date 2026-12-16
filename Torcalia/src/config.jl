@@ -17,12 +17,15 @@
 
 module config
 
-export TORCALIA_MANAGER_TAG, TORCALIA_STEAL_RESPONSE_TAG, TORCALIA_TASK_YIELDTIME, TORCALIA_QUEUE_LEVELS
+export TORCALIA_MANAGER_TAG, TORCALIA_STEAL_RESPONSE_TAG, TORCALIA_MAX_NAP, TORCALIA_TASK_YIELDTIME, TORCALIA_QUEUE_LEVELS
 
 # MPI message tag used for communication with the manager thread on each MPI node
 const TORCALIA_MANAGER_TAG::UInt = 100 
 
 const TORCALIA_STEAL_RESPONSE_TAG::UInt = 101
+
+# Maximum duration (in seconds) of a single `_nap()` call, kept short to bound the delay it may impose on GC
+const TORCALIA_MAX_NAP = 1e-3
 
 # Delay before a worker thread retries task retrieval in the dispatch loop
 const TORCALIA_TASK_YIELDTIME::Float64 = 0.0001
