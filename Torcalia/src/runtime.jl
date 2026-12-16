@@ -324,6 +324,8 @@ const torcalia_worker_event = Base.Event[]
 const torcalia_sleeping = Threads.Atomic{Int}(0)
 const torcalia_spinning = Threads.Atomic{Int}(0)
 
+const torcalia_foreign_waiters = Threads.Atomic{Int}(0)
+
 """
     _wake_worker(id::Int)::Bool
 
@@ -365,6 +367,20 @@ Wakes up all sleeping workers.
     
     foreach(_wake_worker, eachindex(torcalia_worker_state))
     
+    nothing
+end
+
+"""
+    _notify_completion(task::Dict{Symbol, Any})
+
+Wakes up the worker waiting for the completion of `task`, i.e., the worker that submitted it.
+"""
+@inline function _notify_completion(task::Dict{Symbol, Any})
+    owner = Base.get(task, :owner, 0)::Int
+    
+    1 <= owner <= length(torcalia_worker_state) && _wake_worker(owner)
+    torcalia_foreign_waiters[] > 0 && _wake_all()
+
     nothing
 end
 
@@ -720,6 +736,7 @@ function create_task(
         :completed => Vector{Dict{Symbol, Any}}(),
         :dependent => Vector{Dict{Symbol, Any}}(),
         :homenode => ctx[].rank,
+        :owner => _torcalia_tls_get_id(),
         :parent => UInt(pointer_from_objref(parent))  ,
         :level => min(parent[:level] + 1, TORCALIA_QUEUE_LEVELS),
         :state => pending,
@@ -755,6 +772,7 @@ function create_cb_task(
         :completed => Vector{Dict{Symbol, Any}}(),
         :dependent => Vector{Dict{Symbol, Any}}(),
         :homenode => ctx[].rank,
+        :owner => _torcalia_tls_get_id(),
         :level => level,
         :state => pending,
         :forced_node => true,
@@ -974,6 +992,8 @@ function handle_completed_task(task::Dict{Symbol, Any})
 
             lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
 
+            _notify_completion(native_task)
+
             for task in native_task[:dependent]
                 if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
                     ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
@@ -993,6 +1013,8 @@ function handle_completed_task(task::Dict{Symbol, Any})
             !isnothing(task[:callback]) ? exec_task_callback(task) : nothing
 
             lock(completed_tasks_lock); task[:state] = completed; unlock(completed_tasks_lock)
+
+            _notify_completion(task)
 
             for task in task[:dependent]
                 if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
@@ -1140,6 +1162,8 @@ function manager_thread()
                 
                 else
                     lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
+
+                    _notify_completion(native_task)
 
                     !isnothing(native_task[:callback]) ? exec_task_callback(native_task) : nothing
                     
@@ -1317,7 +1341,7 @@ function wait_tasks_dispatch_loop(done::Function)
         # Re-enqueue it, so that the worker thread for which it was intended can eventually retrieve it
         if isnothing(task)
             enqueue(UInt(1), nothing)
-            sleep(TORCALIA_WORKER_YIELDTIME[])
+            _nap(TORCALIA_WORKER_YIELDTIME[])
             continue
         end
 
@@ -1329,15 +1353,16 @@ function wait_tasks_dispatch_loop(done::Function)
                 
                 if task[:type] == "nowork"
                     # Avoid flooding the MPI comm with task stealing requests 
-                    sleep(TORCALIA_WORKER_YIELDTIME[])
+                    _nap(TORCALIA_WORKER_YIELDTIME[])
                     continue
                 end
                 
                 task[:counted] ? Threads.atomic_add!(torcalia_stole, UInt(1)) : nothing
             
             else
-                sleep(TORCALIA_WORKER_YIELDTIME[])
-                continue
+                task = _idle_wait(done)
+                isnothing(task) && (enqueue(UInt(1), nothing); _nap(TORCALIA_WORKER_YIELDTIME[]); continue)
+                isempty(task) && continue
             end
         end
 
@@ -1434,8 +1459,16 @@ function _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Unio
         all(task -> task.desc[:state] == completed, tasks)
     end
 
+    me = _torcalia_tls_get_id()
+    foreign = any(task -> Base.get(task.desc, :owner, me) != me, tasks)
+    foreign && Threads.atomic_add!(torcalia_foreign_waiters, 1)
+
     # The thread executing the task that called `wait()` becomes a worker thread until all specified tasks have completed
-    wait_tasks_dispatch_loop(_all_completed)
+    try
+        wait_tasks_dispatch_loop(_all_completed)
+    finally
+        foreign && Threads.atomic_sub!(torcalia_foreign_waiters, 1)
+    end
 
     _torcalia_tls_set_curr_task(main_task)
 
@@ -1493,6 +1526,8 @@ function _delegate_sync_callback(task::Dict{Symbol, Any})
         callback(out)
 
         lock(completed_tasks_lock); task[:state] = completed; unlock(completed_tasks_lock)
+
+        _notify_completion(task)
 
         _release_dependent_tasks(task)
     end
