@@ -221,6 +221,12 @@ function _mpi_init()
         torcalia_tls_curr_task[i] = Ref{Dict{Symbol, Any}}()
     end
 
+    resize!(torcalia_worker_state, num_workers); resize!(torcalia_worker_event, num_workers)
+
+    for i in 1:num_workers
+        torcalia_worker_state[i] = Threads.Atomic{Int}(WORKER_ACTIVE); torcalia_worker_event[i] = Base.Event(true)
+    end
+
     TORCALIA_MPI_READY[] = true
 end
 
@@ -301,6 +307,60 @@ Suspends the calling OS thread for `t` seconds (at most `TORCALIA_MAX_NAP`) with
 
     yield() # Let other runnable Julia tasks scheduled on this thread make progress
 
+    nothing
+end
+
+const WORKER_ACTIVE = 0
+const WORKER_SLEEPING = 1
+
+# Per-worker state (`WORKER_ACTIVE` or `WORKER_SLEEPING`) and wake-up event, indexed by the Torcalia worker ID
+const torcalia_worker_state = Threads.Atomic{Int}[]
+const torcalia_worker_event = Base.Event[]
+
+const torcalia_sleeping = Threads.Atomic{Int}(0)
+const torcalia_spinning = Threads.Atomic{Int}(0)
+
+"""
+    _wake_worker(id::Int)::Bool
+
+Wakes up the worker with the specified ID if it is sleeping. Returns `true` if the worker was woken up by this call.
+"""
+@inline function _wake_worker(id::Int)::Bool
+    if Threads.atomic_cas!(torcalia_worker_state[id], WORKER_SLEEPING, WORKER_ACTIVE) == WORKER_SLEEPING
+        Threads.atomic_sub!(torcalia_sleeping, 1)
+        notify(torcalia_worker_event[id])
+
+        return true
+    end
+
+    false
+end
+
+"""
+    _wake_one()
+
+Wakes up one sleeping worker, unless a worker is already spinning in search of work (it will pick up the new task).
+"""
+@inline function _wake_one()
+    (torcalia_spinning[] > 0 || torcalia_sleeping[] == 0) && return nothing
+
+    for id in eachindex(torcalia_worker_state)
+        _wake_worker(id) && return nothing
+    end
+
+    nothing
+end
+
+"""
+    _wake_all()
+
+Wakes up all sleeping workers.
+"""
+@inline function _wake_all()
+    torcalia_sleeping[] == 0 && return nothing
+    
+    foreach(_wake_worker, eachindex(torcalia_worker_state))
+    
     nothing
 end
 
@@ -1094,6 +1154,8 @@ unless an explicit priority is specified when the task is submitted.
     else
         push!(torcalia_priority_queue, task, task[:priority].val)
     end
+    
+    _wake_one()
     
     nothing
 end
