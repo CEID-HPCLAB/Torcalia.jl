@@ -2628,8 +2628,8 @@ function mapPairs(
     idx_pairs = Iterators.product(1:nx, 1:ny)
     chunks = chunksize == 1 ? [(i,) for i in idx_pairs] : Iterators.partition(idx_pairs, chunksize)
 
-    futures = [submit(ch -> [func(xs[i], ys[j], args...; kwargs...) for (i,j) in ch], ch; node = node, 
-                      counted = counted, forced_node = forced_node, priority = priority) for ch in chunks]
+    futures = vec([submit(ch -> [func(xs[i], ys[j], args...; kwargs...) for (i,j) in ch], ch; node = node, 
+                          counted = counted, forced_node = forced_node, priority = priority) for ch in chunks])
 
     _waitspec(futures, false)
 
