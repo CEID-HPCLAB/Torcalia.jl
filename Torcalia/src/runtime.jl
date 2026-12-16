@@ -57,6 +57,9 @@ const TORCALIA_MANAGER_YIELDTIME = Ref{Float64}(0.01)
 # Delay before a worker thread retries task retrieval in the dispatch loop when no tasks were available in the previous iteration
 const TORCALIA_WORKER_YIELDTIME = Ref{Float64}(0.01)
 
+# Time (in nanoseconds) an idle worker spins before going to sleep (`TORCALIA_BLOCKTIME` env variable, in seconds)
+const TORCALIA_BLOCKTIME_NS = Ref{UInt64}(100_000)
+
 @enum DistributionPolicy ROUND_ROBIN LOCAL RANDOM WRR
 
 const TORCALIA_DISTRIBUTION_POLICY = Ref{DistributionPolicy}()
@@ -159,6 +162,7 @@ function __init__()
     
     TORCALIA_MANAGER_YIELDTIME[] = (arg = tryparse(Float64, Base.get(ENV, "TORCALIA_MANAGER_YIELDTIME", "0.01"))) === nothing ? 0.01 : arg
     TORCALIA_WORKER_YIELDTIME[] = (arg = tryparse(Float64, Base.get(ENV, "TORCALIA_WORKER_YIELDTIME", "0.01"))) === nothing ? 0.01 : arg
+    TORCALIA_BLOCKTIME_NS[] = round(UInt64, 1e9 * ((arg = tryparse(Float64, Base.get(ENV, "TORCALIA_BLOCKTIME", "0.0001"))) === nothing ? 0.0001 : arg))
     
     # Configure the task distribution policy via the `TORCALIA_DISTRIBUTION_POLICY` env variable (default: ROUND_ROBIN)
     TORCALIA_DISTRIBUTION_POLICY[] = _parse_policy(Base.get(ENV, "TORCALIA_DISTRIBUTION_POLICY", "ROUND_ROBIN"))
@@ -339,6 +343,65 @@ Wakes up all sleeping workers.
     foreach(_wake_worker, eachindex(torcalia_worker_state))
     
     nothing
+end
+
+@inline _is_task(task) = isnothing(task) || !isempty(task)
+
+"""
+    _idle_wait(done::Function)
+
+Waits until a task becomes available in the local queues or `done()` is satisfied.
+
+The calling worker first spins for `TORCALIA_BLOCKTIME_NS` nanoseconds and then sleeps on its event until it is woken up.
+Returns the dequeued task, `nothing` (termination signal), or an empty `Dict` if `done()` is satisfied.
+"""
+function _idle_wait(done::Function)
+    id = _torcalia_tls_get_id()
+    
+    while true
+        Threads.atomic_add!(torcalia_spinning, 1)
+        t0 = time_ns()
+        task = Dict{Symbol, Any}()
+
+        while true
+            task = dequeue()
+            (_is_task(task) || done()) && break
+            time_ns() - t0 >= TORCALIA_BLOCKTIME_NS[] && break
+            ccall(:jl_cpu_pause, Cvoid, ())
+            GC.safepoint()
+        end
+        
+        if Threads.atomic_sub!(torcalia_spinning, 1) == 1 && _is_task(task)
+            _wake_one()
+        end
+
+        _is_task(task) && return task
+
+        done() && (_wake_one(); return Dict{Symbol, Any}())
+
+        Threads.atomic_xchg!(torcalia_worker_state[id], WORKER_SLEEPING)
+        Threads.atomic_add!(torcalia_sleeping, 1)
+
+        # Re-check after announcing that the worker sleeps, so that a task enqueued in the meantime is never missed
+        task = dequeue()
+        ready = _is_task(task) || done()
+
+        if ready
+            if Threads.atomic_cas!(torcalia_worker_state[id], WORKER_SLEEPING, WORKER_ACTIVE) == WORKER_SLEEPING
+                Threads.atomic_sub!(torcalia_sleeping, 1)
+            else
+                # Another thread has already woken up this worker: consume its notification
+                Base.wait(torcalia_worker_event[id])
+            end
+            
+            _is_task(task) && return task
+
+            _wake_one()
+            return Dict{Symbol, Any}()
+        end
+
+        Base.wait(torcalia_worker_event[id])
+    end
 end
 
 """
@@ -805,15 +868,15 @@ function worker(torcalia_id::Int)
                 Threads.atomic_add!(torcalia_steal_attempts, UInt(1))
                 
                 if task[:type] == "nowork"
-                    sleep(2 * TORCALIA_WORKER_YIELDTIME[])
+                    _nap(2 * TORCALIA_WORKER_YIELDTIME[])
                     continue
                 else
                     task[:counted] ? Threads.atomic_add!(torcalia_stole, UInt(1)) : nothing
                 end
             
             else
-                sleep(TORCALIA_WORKER_YIELDTIME[])
-                continue
+                task = _idle_wait(() -> false)
+                isnothing(task) && break
             end
         end
 
