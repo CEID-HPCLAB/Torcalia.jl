@@ -898,8 +898,6 @@ function worker(torcalia_id::Int)
             end
         end
 
-        ctx[].num_procs > 1 ? sleep(TORCALIA_TASK_YIELDTIME) : nothing
-        
         task[:start_t] = time_ns()
         
         work(task)
@@ -1340,8 +1338,6 @@ function wait_tasks_dispatch_loop(done::Function)
                 isempty(task) && continue
             end
         end
-
-        ctx[].num_procs > 1 ? sleep(TORCALIA_TASK_YIELDTIME) : nothing
         
         task[:start_t] = time_ns()
         work(task)
