@@ -26,6 +26,8 @@ include("common.jl")
 
 using MPI
 
+using Serialization
+
 const RT = Torc.runtime
 
 last_node()::Int = Torc.num_nodes() - 1
@@ -47,6 +49,10 @@ spmd_nodes() = sort([Torc.result(f) for f in Torc.spmd(whereami)])
 spmd_allreduce() = [Torc.result(f) for f in Torc.spmd(allreduce_rank)]
 
 counts(nodes, np) = [count(==(k), nodes) for k in 0:np-1]
+
+inc(x::Int)::Int = x + 1
+inc(f::Torc.Future)::Int = Torc.result(f) + 1
+dep_input(f::Torc.Future) = (Torc.input(f), Torc.result(f))
 
 run_torcalia_tests("distributed") do
     np = Torc.num_nodes()
@@ -170,6 +176,40 @@ run_torcalia_tests("distributed") do
         Torc.wait(fs)
         
         @test all(==(0), Torc.result.(fs))
+    end
+
+        @testset "task messages" begin
+        fs = Torc.Future[Torc.submit(inc, 0; node = 0)]
+        
+        for i in 2:40
+            push!(fs, Torc.submit(inc, fs[end]; node = pick_node(i)))
+        end
+        
+        Torc.wait(fs)
+        
+        @test Torc.result.(fs) == 1:40
+
+        bytes(t) = (io = IOBuffer(); serialize(io, RT._wire_task(t.desc, "enqueue")); position(io))
+        
+        @test abs(bytes(fs[40]) - bytes(fs[10])) < 64
+        @test bytes(fs[40]) < 1_000
+
+        msg = RT._wire_task(fs[40].desc, "enqueue")
+        
+        @test Set(keys(msg)) == Set((RT.TASK_WIRE_KEYS..., :type))
+        @test fs[40].desc[:dependent] isa Vector && !haskey(fs[40].desc, :type)
+
+        a = Torc.submit(square, 6; node = 0)
+        b = Torc.submit(dep_input, a; node = last_node(), forced_node = true)
+        Torc.wait(b)
+        
+        @test Torc.result(b) == ((6,), 36)
+
+        g = deserialize(IOBuffer(take!(let io = IOBuffer(); serialize(io, fs[40]); io end)))
+        
+        @test g isa Torc.Future && Torc.result(g) == 40 && g.desc[:state] == RT.completed
+        @test !haskey(g.desc, :dependent) && !haskey(g.desc, :completed)
+        @test_throws ErrorException Torc.input(g)
     end
 
     @testset "MPI shared-memory windows" begin
