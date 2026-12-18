@@ -265,6 +265,31 @@ run_torcalia_tests("tasks") do
         end
     end
 
+    @testset "task descriptor construction" begin
+        RT = Torc.runtime
+        parent = RT._torcalia_tls_get_curr_task()
+
+        mk() = RT.create_task(square, nothing, true, true, false, Torc.TaskPriority.low, 3; k = 1)
+
+        t = mk()
+        
+        Threads.atomic_sub!(parent[:deps], UInt(1))
+
+        @test t[:level] isa UInt && t[:level] == min(parent[:level] + 1, RT.config.TORCALIA_QUEUE_LEVELS)
+        @test t[:forced_node] === false && t[:counted] === true && t[:state] == RT.pending
+        @test t[:args] == (3,) && values(t[:kwargs]) == (k = 1,)
+        @test t[:deps][] == 0 && isempty(t[:completed]) && isempty(t[:dependent])
+        @test t[:parent] == UInt(pointer_from_objref(parent))
+
+        bytes = minimum(1:5) do _
+            b = @allocated mk()
+            Threads.atomic_sub!(parent[:deps], UInt(1))
+            b
+        end
+        
+        @test bytes < 3_000
+    end
+
     @testset "invalid arguments" begin
         with_logger(NullLogger()) do
             @test_throws ArgumentError Torc.submit(square, 1; node = np)
