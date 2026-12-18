@@ -276,16 +276,22 @@ mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
         @test t1 isa Float64
         @test t2 - t1 >= 0.009
 
-        pending = RT.ConcurrentQueue{UInt}(); exec = RT.ConcurrentQueue{UInt}()
+        RT._agg_time_stats()
         
-        for (p, e) in ((10, 1), (20, 2), (30, 3))
-            push!(pending, UInt(p)); push!(exec, UInt(e))
+        Threads.@threads :static for (p, e) in [(10, 1), (20, 2), (30, 3), (40, 4)]
+            RT._capture_time_stats(UInt(100), UInt(100 + p), UInt(100 + p + e))
         end
         
-        (psum, pcnt), (esum, ecnt) = RT._agg_time_stats(pending, exec)
+        (psum, pcnt), (esum, ecnt) = RT._agg_time_stats()
         
-        @test (psum, pcnt) == (60, 3)
-        @test (esum, ecnt) == (6, 3)
+        @test (psum, pcnt) == (100, 4)
+        @test (esum, ecnt) == (10, 4)
+        @test RT._agg_time_stats() == ((0, 0), (0, 0))
+        @test length(RT.torcalia_time_stats) == RT.TIME_STATS_STRIDE * Threads.nthreads()
+
+        RT._capture_time_stats(UInt(1), UInt(2), UInt(3))
+        
+        @test (@allocated RT._capture_time_stats(UInt(1), UInt(2), UInt(3))) == 0
     end
 
     @testset "logger" begin

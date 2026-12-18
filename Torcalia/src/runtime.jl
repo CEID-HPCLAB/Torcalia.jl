@@ -224,6 +224,8 @@ function _mpi_init()
     TORCALIA_INIT_NODES[]  = Int(ctx[].num_procs)
  
     resize!(torcalia_tls_id, nthreads); fill!(torcalia_tls_id, -1)
+
+    resize!(torcalia_time_stats, TIME_STATS_STRIDE * nthreads); fill!(torcalia_time_stats, 0)
  
     resize!(torcalia_tls_curr_task, num_workers)
     
@@ -567,8 +569,9 @@ const TaskPriority = (
 )
 
 const node_created_tasks = ConcurrentQueue{Future}()
-const node_tasks_pending_time = ConcurrentQueue{UInt}()
-const node_tasks_execution_time = ConcurrentQueue{UInt}()
+
+const TIME_STATS_STRIDE = 8
+const torcalia_time_stats = UInt[]
 
 """
     init()
@@ -2180,36 +2183,23 @@ If the pointer is not registered, returns `nothing`.
 _get_shared_memwin(ptr::UInt) = haskey(torcalia_shw, ptr) ? torcalia_shw[ptr][1] : nothing
 
 """
-    _agg_time_stats(pending_q::ConcurrentQueue{UInt}, exec_q::ConcurrentQueue{UInt})::Tuple{Tuple{UInt, UInt}, Tuple{UInt, UInt}}
+    _agg_time_stats()::Tuple{Tuple{UInt, UInt}, Tuple{UInt, UInt}}
 
-Aggregates the total pending and execution times for tasks submitted by the current MPI node.
+Returns the total pending time and count, and the total execution time and count, of the tasks completed on the current MPI node,
+summed over all threads, and resets them.
 
 This function is called by the master thread of each MPI node.
 """
-function _agg_time_stats(pending_q::ConcurrentQueue{UInt}, exec_q::ConcurrentQueue{UInt})::Tuple{Tuple{UInt, UInt}, Tuple{UInt, UInt}}
-    agg(q)::Tuple{UInt, UInt} = begin
-        _sum::UInt = 0
-        _cnt::UInt = 0
-        
-        while true
-            t = maybepopfirst!(q)
-            
-            isnothing(t) && break
-            
-            _sum += something(t)
-            _cnt += 1
-        end
-        
-        return _sum, _cnt
+function _agg_time_stats()::Tuple{Tuple{UInt, UInt}, Tuple{UInt, UInt}}
+    totals = zeros(UInt, 4)
+
+    for base in 0:TIME_STATS_STRIDE:length(torcalia_time_stats) - 1, k in 1:4
+        totals[k] += torcalia_time_stats[base + k]
     end
 
-    t1 = Threads.@spawn agg(pending_q)
-    t2 = Threads.@spawn agg(exec_q)
+    fill!(torcalia_time_stats, 0)
 
-    res1 = fetch(t1)::Tuple{UInt, UInt}
-    res2 = fetch(t2)::Tuple{UInt, UInt}
-
-    res1, res2
+    (totals[1], totals[2]), (totals[3], totals[4])
 end
 
 """
@@ -2231,7 +2221,7 @@ function _torcalia_stats()
     
     max_queue_depth = Threads.atomic_xchg!(torcalia_max_queue_depth, UInt(0))
 
-    (pending_sum, pending_cnt), (exec_sum, exec_cnt) = _agg_time_stats(node_tasks_pending_time, node_tasks_execution_time)
+    (pending_sum, pending_cnt), (exec_sum, exec_cnt) = _agg_time_stats()
 
     println(Crayon(foreground = :green)(
         @sprintf("Torcalia [node %d]: created = %d, executed = %d, stole = %d, stolen = %d, steal_attempts = %d, max_queue_depth = %d",
@@ -2267,11 +2257,17 @@ end
 """
     _capture_time_stats(submit_t::UInt64, start_t::UInt64, end_t::UInt64)
 
-Records the pending and execution times of the completed task.
+Records the pending and execution times of the completed task in the statistics of the calling thread.
 """
 function _capture_time_stats(submit_t::UInt64, start_t::UInt64, end_t::UInt64)
-    push!(node_tasks_pending_time, start_t - submit_t)
-    push!(node_tasks_execution_time, end_t - start_t)
+    base = TIME_STATS_STRIDE * (Threads.threadid() - 1)
+
+    @inbounds begin
+        torcalia_time_stats[base + 1] += start_t - submit_t
+        torcalia_time_stats[base + 2] += 1
+        torcalia_time_stats[base + 3] += end_t - start_t
+        torcalia_time_stats[base + 4] += 1
+    end
     
     nothing
 end
@@ -3185,7 +3181,7 @@ function remove_worker(; node_id::Int)
         
         max_queue_depth = Threads.atomic_xchg!(torcalia_max_queue_depth, UInt(0))
 
-        (pending_sum, pending_cnt), (exec_sum, exec_cnt) = _agg_time_stats(node_tasks_pending_time, node_tasks_execution_time)
+        (pending_sum, pending_cnt), (exec_sum, exec_cnt) = _agg_time_stats()
 
         _local = Float64[pending_sum, pending_cnt, exec_sum, exec_cnt]
 
