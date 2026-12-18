@@ -1112,31 +1112,65 @@ function exec_task_callback(task::Dict{Symbol, Any})
 end
 
 """
+    _victim(rank::Int, num_procs::Int, start::Int, i::Int)::Int
+
+Returns the `i`-th (0-based) MPI rank to which a stealing request is sent by `rank`, for a sequence that starts at offset `start`.
+
+For `i = 0, …, num_procs - 2`, the sequence visits every rank except `rank` exactly once.
+"""
+@inline _victim(rank::Int, num_procs::Int, start::Int, i::Int)::Int = (rank + 1 + (start + i) % (num_procs - 1)) % num_procs
+
+"""
+    _try_recv(comm::MPI.Comm, source::Integer, tag::Integer)::Tuple{Bool, Any}
+
+Receives a serialized object from `source` with `tag`, if one has arrived; never blocks.
+
+Returns `(true, obj)` or `(false, nothing)`. The matched probe (`MPI_Improbe`) removes the message from the matching queue,
+so the message found by the probe is the one received, even if other threads probe for the same `source` and `tag`.
+"""
+function _try_recv(comm::MPI.Comm, source::Integer, tag::Integer)::Tuple{Bool, Any}
+    found, msg, status = MPI.Improbe(source, tag, comm, MPI.Status)
+    
+    found || return false, nothing
+
+    buf = Vector{UInt8}(undef, MPI.Get_count(status, UInt8))
+    MPI.Mrecv!(buf, msg)
+
+    true, MPI.deserialize(buf)
+end
+
+"""
     steal()::Dict{Symbol, Any}
 
 Attempts to steal a task from remote queues (i.e., queues containing tasks assigned to other MPI processes).
 
-The worker thread sends a task stealing request to the manager thread of the next MPI rank. 
+The worker thread sends a task stealing request to the manager thread of one MPI rank at a time, starting from a randomly chosen rank,
+so that idle workers on different processes do not all ask the same ranks in the same order.
 
 If the request yields no work, the worker thread proceeds to the next rank and repeats the 
 process until a pending task is obtained, or all ranks have been queried.
 """
 function steal()::Dict{Symbol, Any}
-    task = Dict(:type => "nowork"); request = Dict(:type => "steal")
+    task = Dict{Symbol, Any}(:type => "nowork"); request = Dict(:type => "steal")
     
-    for node in Base.filter(x -> x != ctx[].rank, 0:ctx[].num_procs - 1)
+    rank, num_procs = Int(ctx[].rank), Int(ctx[].num_procs)
+    start = rand(0:num_procs - 2)
+
+    for i in 0:num_procs - 2
         torcalia_terminate_flag[] && return task
+
+        node = _victim(rank, num_procs, start, i)
 
         _send(request, ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
 
-        flag = false; backoff = 1e-6
+        received, response = false, nothing; backoff = 1e-6
         
-        while !flag
-            flag = MPI.Iprobe(ctx[].comm; source = node, tag = TORCALIA_STEAL_RESPONSE_TAG)
-            flag || (_nap(backoff); backoff = min(2 * backoff, TORCALIA_WORKER_YIELDTIME[]))
+        while true
+            received, response = _try_recv(ctx[].comm, node, TORCALIA_STEAL_RESPONSE_TAG)
+            received && break
+            
+            _nap(backoff); backoff = min(2 * backoff, TORCALIA_WORKER_YIELDTIME[])
         end
-
-        response = MPI.recv(ctx[].comm; source = node, tag = TORCALIA_STEAL_RESPONSE_TAG)
 
         response[:type] == "nowork" || return _local_copy!(response)
     end
@@ -1337,7 +1371,7 @@ Dequeues the next available task from the local queues, i.e., the queues contain
 Tasks are dequeued according to the following scheduling policy:
     1. Medium and high-priority tasks are dequeued from `torcalia_priority_queue`, with higher-priority tasks served first.
     2. If the priority queue is empty, general-purpose tasks, i.e., those assigned the default priority, are dequeued from `torcalia_queue`, 
-       Among these tasks, tasks from higher spawning levels (i.e., coarse-grained/outermost tasks) are prioritized, 
+       Among these tasks, tasks from higher spawning levels (i.e., coarse-grained/outermost tasks) are prioritized,
        while tasks at the same level are retrieved in FIFO order. 
 """
 @inline function dequeue()
@@ -1348,7 +1382,8 @@ Tasks are dequeued according to the following scheduling policy:
         return something(task) 
     end
 
-    # From outermost to innermost levels
+    # From outermost to innermost levels: the outermost (coarsest) task carries the most work,
+    # so it best amortizes the cost of moving it to another MPI process
     for level in 1:TORCALIA_QUEUE_LEVELS
         task = maybepopfirst!(torcalia_queue[level]) # -> returns (Some(T), nothing)
         
@@ -1388,8 +1423,9 @@ Tasks are dequeued according to the following scheduling policy:
         push!(torcalia_priority_queue, task, task[:priority].val)
     end
 
-    # From innermost to outermost levels
-    for level in TORCALIA_QUEUE_LEVELS:-1:1
+    # From outermost to innermost levels: the outermost (coarsest) task carries the most work,
+    # so it best amortizes the cost of moving it to another MPI process
+    for level in 1:TORCALIA_QUEUE_LEVELS
         task_opt = maybepopfirst!(torcalia_queue[level])
         
         if !isnothing(task_opt)
