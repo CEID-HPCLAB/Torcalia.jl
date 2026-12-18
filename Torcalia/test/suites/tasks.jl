@@ -75,6 +75,22 @@ const CB_DONE_LOCK = ReentrantLock()
 slow_cb_mark(y) = (sleep(0.2); lock(() -> push!(CB_DONE, y), CB_DONE_LOCK); nothing)
 callback_done(f::Torc.Future)::Bool = lock(() -> Torc.result(f) in CB_DONE, CB_DONE_LOCK)
 
+const CHILD_REFS = WeakRef[]
+
+"""
+    spawn_and_wait(n::Int)::Int
+
+Submits `n` child tasks on this process, keeps only weak references to their descriptors, and waits for all of them.
+"""
+function spawn_and_wait(n::Int)::Int
+    fs = [Torc.submit(square, i; node = 0, forced_node = true) for i in 1:n]
+    append!(CHILD_REFS, [WeakRef(f.desc) for f in fs])
+    
+    Torc.wait(fs)
+    
+    sum(Torc.result, fs)
+end
+
 const ORDER = Symbol[]
 const ORDER_LOCK = ReentrantLock()
 
@@ -279,7 +295,7 @@ run_torcalia_tests("tasks") do
         @test t[:forced_node] === false && t[:counted] === true && t[:state] == RT.pending
         @test t[:args] == (3,) && values(t[:kwargs]) == (k = 1,)
         @test t[:deps][] == 0 && isempty(t[:completed]) && isempty(t[:dependent])
-        @test t[:parent] == UInt(pointer_from_objref(parent))
+        @test t[:parent] === parent
 
         bytes = minimum(1:5) do _
             b = @allocated mk()
@@ -288,6 +304,34 @@ run_torcalia_tests("tasks") do
         end
         
         @test bytes < 3_000
+    end
+
+    @testset "completed tasks are released" begin
+        RT = Torc.runtime
+
+        empty!(CHILD_REFS)
+        
+        f = Torc.submit(spawn_and_wait, 20; node = 0, forced_node = true) 
+        Torc.wait(f)
+        
+        @test Torc.result(f) == sum((1:20) .^ 2)
+        @test isempty(f.desc[:completed])
+
+        GC.gc(true); GC.gc(true)
+        
+        @test length(CHILD_REFS) == 20
+        @test count(w -> w.value !== nothing, CHILD_REFS) <= Threads.nthreads()
+
+        fs = [Torc.submit(square, i; node = k % np) for (k, i) in enumerate(1:4np)]
+        Torc.wait(fs)
+        
+        @test Torc.result.(fs) == (1:4np) .^ 2
+        @test isempty(RT.torcalia_remote_tasks)
+
+        gs = [Torc.submit(square, i) for i in 1:10]
+        done = Torc.wait(; return_completed = true)
+        
+        @test all(g -> any(d -> d === g, done), gs)
     end
 
     @testset "invalid arguments" begin

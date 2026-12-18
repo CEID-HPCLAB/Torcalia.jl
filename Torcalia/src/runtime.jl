@@ -545,7 +545,8 @@ const TaskPriority = (
     high = TaskPriorityLevel(:high, UInt(3))
 )
 
-const node_created_tasks = ConcurrentQueue{Future}()
+const torcalia_remote_tasks = Dict{UInt, Dict{Symbol, Any}}()
+const remote_tasks_lock = Threads.SpinLock()
 
 const TIME_STATS_STRIDE = 8
 const torcalia_time_stats = UInt[]
@@ -589,7 +590,7 @@ function init()
         # Task descriptor for the main (i.e., top-level) task (serves as the primary application task)
         main_task = Dict{Symbol, Any}(
             :deps   => Threads.Atomic{UInt}(0),
-            :parent => UInt(0),
+            :parent => nothing,
             :level  => UInt(0),
             :completed => Vector{Dict{Symbol, Any}}(),
             :state => running
@@ -707,9 +708,7 @@ function submit(
 
     counted ? Threads.atomic_add!(torcalia_created, UInt(1 + (!isnothing(callback) ? 1 : 0))) : nothing
 
-    task_f = Future(task); task[:myfuture] = UInt(pointer_from_objref(task_f))
-    
-    push!(node_created_tasks, task_f)
+    task_f = Future(task); task[:myfuture] = task_f
 
     task[:node] = node
 
@@ -721,7 +720,7 @@ function submit(
     # If the task has no dependencies, enqueue it for execution on the assigned node
     # Otherwise, it will be enqueued for execution once its dependencies are resolved
     if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
-        ctx[].rank == node ? enqueue(task[:level], task) : _send(_wire_task(task, "enqueue"), ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
+        ctx[].rank == node ? enqueue(task[:level], task) : _send(_ship_task(task, "enqueue"), ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
     end
 
     task_f
@@ -769,7 +768,7 @@ function create_task(
     task[:dependent] = Vector{Dict{Symbol, Any}}()
     task[:homenode] = ctx[].rank
     task[:owner] = _torcalia_tls_get_id()
-    task[:parent] = UInt(pointer_from_objref(parent))
+    task[:parent] = parent
     task[:level] = min((parent[:level]::UInt) + UInt(1), UInt(TORCALIA_QUEUE_LEVELS))
     task[:state] = pending
     task[:forced_node] = forced_node
@@ -802,7 +801,7 @@ function create_cb_task(
     cb_task[:callback] = nothing
     cb_task[:counted] = counted
     cb_task[:deps] = Threads.Atomic{UInt}(0)
-    cb_task[:parent] = UInt(pointer_from_objref(parent))
+    cb_task[:parent] = parent
     cb_task[:completed] = Vector{Dict{Symbol, Any}}()
     cb_task[:dependent] = Vector{Dict{Symbol, Any}}()
     cb_task[:homenode] = ctx[].rank
@@ -987,6 +986,91 @@ function work(task::Dict{Symbol, Any})
 end
 
 """
+    _child_completed!(parent::Dict{Symbol, Any}, task::Dict{Symbol, Any})
+
+Records that `task`, a child of `parent`, has completed, and then decrements the dependency counter of `parent`.
+
+The child is added to the list returned by `wait(; return_completed = true)` first: a parent waiting in `wait()` returns
+as soon as its counter reaches zero, so the list must already contain the child at that point. 
+Nothing is added once `parent` itself has completed, since nobody can wait as `parent` anymore.
+"""
+@inline function _child_completed!(parent::Dict{Symbol, Any}, task::Dict{Symbol, Any})
+    lock(completed_tasks_lock)
+    
+    try
+        parent[:state] == completed || push!(parent[:completed]::Vector{Dict{Symbol, Any}}, task)
+    finally
+        unlock(completed_tasks_lock)
+    end
+
+    Threads.atomic_sub!(parent[:deps]::Threads.Atomic{UInt}, UInt(1))
+
+    nothing
+end
+
+"""
+    _set_completed!(task::Dict{Symbol, Any})
+
+Marks `task` as completed and drops the list of its completed children.
+
+Only `wait(; return_completed = true)` called inside `task` reads that list, so it is no longer needed. 
+Keeping it would keep every descendant of `task` alive for as long as `task` itself.
+"""
+@inline function _set_completed!(task::Dict{Symbol, Any})
+    lock(completed_tasks_lock)
+    
+    try
+        task[:state] = completed
+        empty!(task[:completed]::Vector{Dict{Symbol, Any}})
+    finally
+        unlock(completed_tasks_lock)
+    end
+
+    nothing
+end
+
+"""
+    _ship_task(task::Dict{Symbol, Any}, type::String)::Dict{Symbol, Any}
+
+Returns the message that sends `task` to another MPI process (see `_wire_task`).
+
+If `task` is the original descriptor of a task submitted by the current MPI process, it is also registered in 
+`torcalia_remote_tasks` until its result arrives.
+
+A copy received from another process (it has a `:type` entry, from its message) is never registered, even when its home is
+the current process: this happens when a task stolen back from another process is stolen again before it runs. 
+Its original descriptor is already registered under the same ID, and must stay so.
+"""
+function _ship_task(task::Dict{Symbol, Any}, type::String)::Dict{Symbol, Any}
+    if task[:homenode] == ctx[].rank && !haskey(task, :type)
+        lock(remote_tasks_lock)
+        
+        try
+            torcalia_remote_tasks[task[:mytask]::UInt] = task
+        finally
+            unlock(remote_tasks_lock)
+        end
+    end
+
+    _wire_task(task, type)
+end
+
+"""
+    _claim_remote_task(id::UInt)::Dict{Symbol, Any}
+
+Returns the task with ID `id` that was executed by another MPI process, and removes it from `torcalia_remote_tasks`.
+"""
+function _claim_remote_task(id::UInt)::Dict{Symbol, Any}
+    lock(remote_tasks_lock)
+    
+    try
+        return pop!(torcalia_remote_tasks, id)
+    finally
+        unlock(remote_tasks_lock)
+    end
+end
+
+"""
     handle_completed_task(task::Dict{Symbol, Any})
 
 Handles the completion of the specified `task`.
@@ -1007,50 +1091,44 @@ function handle_completed_task(task::Dict{Symbol, Any})
         # Handle the case where a task submitted by the current MPI process is assigned
         # to another process but is subsequently stolen back by its home process
         if is_stolen
-            native_task = unsafe_pointer_to_objref(Ptr{UInt}(task[:mytask]))
+            native_task = _claim_remote_task(task[:mytask])
             
             native_task[:out] = task[:out]
             native_task[:start_t] = task[:start_t]; native_task[:end_t] = task[:end_t]
             
-            parent = unsafe_pointer_to_objref(Ptr{UInt}(native_task[:parent]))
-
-            Threads.atomic_sub!(parent[:deps], UInt(1))  
-            lock(completed_tasks_lock); push!(parent[:completed], native_task); unlock(completed_tasks_lock)
+            _child_completed!(native_task[:parent], native_task)
 
             _capture_time_stats(native_task[:submit_t], native_task[:start_t], native_task[:end_t])
             
             !isnothing(native_task[:callback]) ? exec_task_callback(native_task) : nothing
 
-            lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
+            _set_completed!(native_task)
 
             _notify_completion(native_task)
 
             for task in native_task[:dependent]
                 if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
                     ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                _send(_wire_task(task, "enqueue"), ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
+                                _send(_ship_task(task, "enqueue"), ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                             end
                 end
             end
         
         else
-            parent = unsafe_pointer_to_objref(Ptr{UInt}(task[:parent])) 
-
-            Threads.atomic_sub!(parent[:deps], UInt(1))
-            lock(completed_tasks_lock); push!(parent[:completed], task); unlock(completed_tasks_lock)
+            _child_completed!(task[:parent], task)
 
             _capture_time_stats(task[:submit_t], task[:start_t], task[:end_t])
             
             !isnothing(task[:callback]) ? exec_task_callback(task) : nothing
 
-            lock(completed_tasks_lock); task[:state] = completed; unlock(completed_tasks_lock)
+            _set_completed!(task)
 
             _notify_completion(task)
 
             for task in task[:dependent]
                 if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
                     ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                _send(_wire_task(task, "enqueue"), ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
+                                _send(_ship_task(task, "enqueue"), ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                             end
                 end
             end
@@ -1082,8 +1160,7 @@ function exec_task_callback(task::Dict{Symbol, Any})
         cb_task[:f](cb_task[:args]...)
         cb_task[:end_t] = time_ns()
         
-        parent = unsafe_pointer_to_objref(Ptr{UInt}(cb_task[:parent]))
-        Threads.atomic_sub!(parent[:deps], UInt(1)) 
+        Threads.atomic_sub!(cb_task[:parent][:deps]::Threads.Atomic{UInt}, UInt(1)) 
         
         task[:counted] ? Threads.atomic_add!(torcalia_executed, UInt(1)) : nothing
         
@@ -1289,16 +1366,13 @@ function _manager_loop()
             end
 
             "answer" => begin
-                native_task = unsafe_pointer_to_objref(Ptr{UInt}(task[:mytask]))
+                native_task = _claim_remote_task(task[:mytask])
                 
                 native_task[:out] = task[:out]
 
                 native_task[:start_t] = task[:start_t]; native_task[:end_t] = task[:end_t]
                 
-                parent = unsafe_pointer_to_objref(Ptr{UInt}(native_task[:parent]))
-                
-                Threads.atomic_sub!(parent[:deps], UInt(1))  
-                lock(completed_tasks_lock); push!(parent[:completed], native_task); unlock(completed_tasks_lock)
+                _child_completed!(native_task[:parent], native_task)
 
                 _capture_time_stats(native_task[:submit_t], native_task[:start_t], native_task[:end_t])
 
@@ -1310,7 +1384,7 @@ function _manager_loop()
                     _delegate_sync_callback(native_task)
                 
                 else
-                    lock(completed_tasks_lock); native_task[:state] = completed; unlock(completed_tasks_lock)
+                    _set_completed!(native_task)
 
                     _notify_completion(native_task)
 
@@ -1331,7 +1405,7 @@ function _manager_loop()
                     Dict{Symbol, Any}(:type => "nowork")
                 else
                     torcalia_stolen[] += count(x -> x[:counted]::Bool, stolen)
-                    Dict{Symbol, Any}(:type => "stolen", :tasks => Dict{Symbol, Any}[_wire_task(x, "stolen") for x in stolen])
+                    Dict{Symbol, Any}(:type => "stolen", :tasks => Dict{Symbol, Any}[_ship_task(x, "stolen") for x in stolen])
                 end
 
                 _send(t, ctx[].comm; dest = status.source, tag = TORCALIA_STEAL_RESPONSE_TAG)
@@ -1604,11 +1678,11 @@ function _waitall(return_completed::Bool)
 
     _torcalia_tls_set_curr_task(main_task)
 
-    return_completed ? [unsafe_pointer_to_objref(Ptr{UInt}(task[:myfuture])) for task in main_task[:completed] if haskey(task, :myfuture)] : nothing
+    return_completed ? Future[task[:myfuture] for task in main_task[:completed] if haskey(task, :myfuture)] : nothing
 end
 
 """
-    _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Union{UInt, Nothing} = nothing)
+    _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Union{Dict{Symbol, Any}, Nothing} = nothing)
 
 Waits for the specified tasks (`tasks`) to complete.
 
@@ -1618,8 +1692,8 @@ If `return_completed` is `true`, returns the `Future` objects for the completed 
 
 If `ref_task` is provided, it is used to identify the reference task for which the specified tasks are being waited on.
 """
-function _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Union{UInt, Nothing} = nothing)
-    main_task = isnothing(ref_task) ? _torcalia_tls_get_curr_task() : unsafe_pointer_to_objref(Ptr{UInt}(ref_task))
+function _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Union{Dict{Symbol, Any}, Nothing} = nothing)
+    main_task = isnothing(ref_task) ? _torcalia_tls_get_curr_task() : ref_task
     
     rec_tasks = Dict{UInt, Bool}(); pending_tasks = UInt[]
 
@@ -1683,7 +1757,7 @@ function _release_dependent_tasks(task::Dict{Symbol, Any})
     for dep_task in task[:dependent]
         if Threads.atomic_sub!(dep_task[:deps], UInt(1)) == 1
             ctx[].rank == dep_task[:node] ? enqueue(dep_task[:level], dep_task) : begin
-                        _send(_wire_task(dep_task, "enqueue"), ctx[].comm; dest = dep_task[:node], tag = TORCALIA_MANAGER_TAG)
+                        _send(_ship_task(dep_task, "enqueue"), ctx[].comm; dest = dep_task[:node], tag = TORCALIA_MANAGER_TAG)
                     end
         end
     end
@@ -1705,7 +1779,7 @@ function _delegate_sync_callback(task::Dict{Symbol, Any})
     cb_task[:f] = out -> begin
         callback(out)
 
-        lock(completed_tasks_lock); task[:state] = completed; unlock(completed_tasks_lock)
+        _set_completed!(task)
 
         _notify_completion(task)
 
@@ -2371,9 +2445,9 @@ function map_async(
             cb(res)
         end
         
-        ref_task = _torcalia_tls_get_curr_task()[:mytask]; _node = ctx[].rank
+        ref_task = _torcalia_tls_get_curr_task(); _node = ctx[].rank
         
-        submit(_exec_cb, ref_task, futures, callback; node = Int(_node), forced_node = true)
+        submit((tasks, cb) -> _exec_cb(ref_task, tasks, cb), futures, callback; node = Int(_node), forced_node = true)
     end
 
     AsyncResult(futures)
@@ -2433,9 +2507,9 @@ function starmap_async(
             cb(res)
         end
         
-        ref_task = _torcalia_tls_get_curr_task()[:mytask]; _node = ctx[].rank
+        ref_task = _torcalia_tls_get_curr_task(); _node = ctx[].rank
         
-        submit(_exec_cb, ref_task, futures, callback; node = Int(_node), forced_node = true)
+        submit((tasks, cb) -> _exec_cb(ref_task, tasks, cb), futures, callback; node = Int(_node), forced_node = true)
     end
 
     AsyncResult(futures)
