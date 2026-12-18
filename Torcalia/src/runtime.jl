@@ -118,7 +118,7 @@ end
 # Maps each Julia worker thread ID to its corresponding local ID within the Torcalia runtime system (1-based)
 const torcalia_tls_id = Int[]
 
-const torcalia_tls_curr_task = Vector{Ref{Dict{Symbol, Any}}}()
+const torcalia_tls_curr_task = Vector{Base.RefValue{Dict{Symbol, Any}}}()
 
 # shw_ptr => (shared array, MPI.Win object)
 const torcalia_shw = Dict{UInt, Tuple{Any, Any}}()
@@ -196,7 +196,7 @@ function __init__()
     resize!(torcalia_tls_curr_task, num_workers)
     
     for i in 1:num_workers
-        torcalia_tls_curr_task[i] = Ref{Dict{Symbol, Any}}()
+        torcalia_tls_curr_task[i] = Base.RefValue{Dict{Symbol, Any}}()
     end
 
     resize!(torcalia_worker_state, num_workers); resize!(torcalia_worker_event, num_workers)
@@ -691,6 +691,18 @@ function submit(
 end
 
 """
+    _new_descriptor()::Dict{Symbol, Any}
+
+Returns an empty task descriptor with room for all of its entries, so that filling it never triggers a rehash.
+"""
+@inline function _new_descriptor()::Dict{Symbol, Any}
+    task = Dict{Symbol, Any}()
+    sizehint!(task, 32)
+
+    task
+end
+
+"""
     create_task(f::Function, callback::Union{Function, Nothing}, async_callback::Bool, counted::Bool, 
                 forced_node::Bool, priority::TaskPriorityLevel, args...; kwargs...)::Dict{Symbol, Any}
 
@@ -707,28 +719,30 @@ function create_task(
     kwargs...)::Dict{Symbol, Any}
     
     parent = _torcalia_tls_get_curr_task()
-    Threads.atomic_add!(parent[:deps], UInt(1)) 
+    Threads.atomic_add!(parent[:deps]::Threads.Atomic{UInt}, UInt(1)) 
 
-    Dict(
-        :f => f,
-        :callback => callback,
-        :async_callback => async_callback,
-        :counted => counted,
-        :deps => Threads.Atomic{UInt}(0),
-        :completed => Vector{Dict{Symbol, Any}}(),
-        :dependent => Vector{Dict{Symbol, Any}}(),
-        :homenode => ctx[].rank,
-        :owner => _torcalia_tls_get_id(),
-        :parent => UInt(pointer_from_objref(parent))  ,
-        :level => min(parent[:level] + 1, TORCALIA_QUEUE_LEVELS),
-        :state => pending,
-        :forced_node => forced_node ? true : false,
-        :priority => priority,
-        :submit_t => time_ns(),
-        :out => nothing,
-        :args => args,
-        :kwargs => kwargs,
-    )
+    task = _new_descriptor()
+
+    task[:f] = f
+    task[:callback] = callback
+    task[:async_callback] = async_callback
+    task[:counted] = counted
+    task[:deps] = Threads.Atomic{UInt}(0)
+    task[:completed] = Vector{Dict{Symbol, Any}}()
+    task[:dependent] = Vector{Dict{Symbol, Any}}()
+    task[:homenode] = ctx[].rank
+    task[:owner] = _torcalia_tls_get_id()
+    task[:parent] = UInt(pointer_from_objref(parent))
+    task[:level] = min((parent[:level]::UInt) + UInt(1), UInt(TORCALIA_QUEUE_LEVELS))
+    task[:state] = pending
+    task[:forced_node] = forced_node
+    task[:priority] = priority
+    task[:submit_t] = time_ns()
+    task[:out] = nothing
+    task[:args] = args
+    task[:kwargs] = kwargs
+
+    task
 end
 
 """
@@ -743,26 +757,26 @@ function create_cb_task(
     level::UInt)::Dict{Symbol, Any}
 
     parent = _torcalia_tls_get_curr_task()
-    Threads.atomic_add!(parent[:deps], UInt(1)) 
+    Threads.atomic_add!(parent[:deps]::Threads.Atomic{UInt}, UInt(1)) 
 
-    cb_task = Dict{Symbol, Any}(
-        :f => f,
-        :callback => nothing,
-        :counted => counted,
-        :deps => Threads.Atomic{UInt}(0),
-        :parent => UInt(pointer_from_objref(parent)),
-        :completed => Vector{Dict{Symbol, Any}}(),
-        :dependent => Vector{Dict{Symbol, Any}}(),
-        :homenode => ctx[].rank,
-        :owner => _torcalia_tls_get_id(),
-        :level => level,
-        :state => pending,
-        :forced_node => true,
-        :priority => priority,
-        :out => nothing,
-        :args => (),
-        :kwargs => NamedTuple()
-    )   
+    cb_task = _new_descriptor()
+
+    cb_task[:f] = f
+    cb_task[:callback] = nothing
+    cb_task[:counted] = counted
+    cb_task[:deps] = Threads.Atomic{UInt}(0)
+    cb_task[:parent] = UInt(pointer_from_objref(parent))
+    cb_task[:completed] = Vector{Dict{Symbol, Any}}()
+    cb_task[:dependent] = Vector{Dict{Symbol, Any}}()
+    cb_task[:homenode] = ctx[].rank
+    cb_task[:owner] = _torcalia_tls_get_id()
+    cb_task[:level] = level
+    cb_task[:state] = pending
+    cb_task[:forced_node] = true
+    cb_task[:priority] = priority
+    cb_task[:out] = nothing
+    cb_task[:args] = ()
+    cb_task[:kwargs] = NamedTuple()   
 
     cb_task[:mytask] = UInt(pointer_from_objref(cb_task))
 
