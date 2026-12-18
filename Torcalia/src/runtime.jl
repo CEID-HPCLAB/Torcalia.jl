@@ -33,6 +33,7 @@ using Logging
 
 using Match
 using Printf
+using Serialization
 using Crayons
 
 mutable struct MPIContext{T}
@@ -473,14 +474,14 @@ end
 
 Return the positional arguments of the task function stored in the descriptor of `task`.
 """
-@inline input(task::Future) = task.desc[:args]
+@inline input(task::Future) = Base.get(() -> _not_shipped(:input), task.desc, :args)
 
 """
     kw_input(task::Future)
 
 Return the keyword arguments of the task function stored in the descriptor of `task`.
 """
-@inline kw_input(task::Future) = task.desc[:kwargs]
+@inline kw_input(task::Future) = Base.get(() -> _not_shipped(:kw_input), task.desc, :kwargs)
 
 """
     result(task::Future)
@@ -488,6 +489,37 @@ Return the keyword arguments of the task function stored in the descriptor of `t
 Return the output of the task function stored in the descriptor of `task`.
 """
 @inline result(task::Future) = task.desc[:out]
+
+_not_shipped(name::Symbol) = error("$name: the arguments of a task that may contain other `Future`s are not sent to other MPI processes, " *
+                                    "so they are available only on the process that submitted the task")
+
+"""
+    Serialization.serialize(s::AbstractSerializer, f::Future)
+
+Sends only what another MPI process may read from a `Future`: its result, state and identity, and its arguments 
+when their types cannot contain other `Future`s.
+
+The full descriptor links to the tasks that depend on it (`:dependent`), its child tasks (`:completed`) and, through
+`Future` arguments, to the tasks it depends on. Serializing it would send a large part of the task graph with every message.
+"""
+function Serialization.serialize(s::Serialization.AbstractSerializer, f::Future)
+    desc = f.desc
+    wire = Dict{Symbol, Any}()
+
+    for k in (:out, :state, :mytask, :homenode)
+        haskey(desc, k) && (wire[k] = desc[k])
+    end
+
+    for k in (:args, :kwargs)
+        haskey(desc, k) && !_may_hold_future(typeof(desc[k])) && (wire[k] = desc[k])
+    end
+
+    Serialization.writetag(s.io, Serialization.OBJECT_TAG)
+    Serialization.serialize(s, Future)
+    Serialization.serialize(s, wire)
+end
+
+Serialization.deserialize(s::Serialization.AbstractSerializer, ::Type{Future}) = Future(Serialization.deserialize(s)::Dict{Symbol, Any})
 
 @enum TaskState pending running completed
 
@@ -682,10 +714,7 @@ function submit(
     # If the task has no dependencies, enqueue it for execution on the assigned node
     # Otherwise, it will be enqueued for execution once its dependencies are resolved
     if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
-        ctx[].rank == node ? enqueue(task[:level], task) : begin
-            task[:type] = "enqueue"
-            _send(task, ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
-        end
+        ctx[].rank == node ? enqueue(task[:level], task) : _send(_wire_task(task, "enqueue"), ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
     end
 
     task_f
@@ -992,7 +1021,7 @@ function handle_completed_task(task::Dict{Symbol, Any})
             for task in native_task[:dependent]
                 if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
                     ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                task[:type] = "enqueue"; _send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
+                                _send(_wire_task(task, "enqueue"), ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                             end
                 end
             end
@@ -1014,7 +1043,7 @@ function handle_completed_task(task::Dict{Symbol, Any})
             for task in task[:dependent]
                 if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
                     ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                task[:type] = "enqueue"; _send(task, ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
+                                _send(_wire_task(task, "enqueue"), ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
                             end
                 end
             end
@@ -1084,7 +1113,7 @@ function steal()::Dict{Symbol, Any}
 
         response = MPI.recv(ctx[].comm; source = node, tag = TORCALIA_STEAL_RESPONSE_TAG)
 
-        response[:type] == "nowork" || return response
+        response[:type] == "nowork" || return _local_copy!(response)
     end
     
     task
@@ -1165,7 +1194,7 @@ function _manager_loop()
             end
 
             "enqueue" => begin
-                enqueue(task[:level], task)
+                enqueue(task[:level], _local_copy!(task))
             end
 
             "answer" => begin
@@ -1216,9 +1245,8 @@ function _manager_loop()
                 elseif task === NO_TASK
                     Dict{Symbol, Any}(:type => "nowork")
                 else
-                    task[:type] = "stolen"
                     task[:counted] && (torcalia_stolen[] += 1)
-                    task
+                    _wire_task(task, "stolen")
                 end
 
                 _send(t, ctx[].comm; dest = status.source, tag = TORCALIA_STEAL_RESPONSE_TAG)
@@ -1417,6 +1445,44 @@ function _send(obj, comm::MPI.Comm; dest::Integer, tag::Integer)
     nothing
 end
 
+const TASK_WIRE_KEYS = (:f, :args, :kwargs, :level, :priority, :forced_node, :counted, :homenode, :mytask)
+
+"""
+    _wire_task(task::Dict{Symbol, Any}, type::String)::Dict{Symbol, Any}
+
+Returns the message of type `type` (`"enqueue"` or `"stolen"`) that sends `task` to another MPI process.
+
+The message holds only the entries listed in `TASK_WIRE_KEYS`; `task` itself is not modified.
+"""
+function _wire_task(task::Dict{Symbol, Any}, type::String)::Dict{Symbol, Any}
+    msg = Dict{Symbol, Any}()
+    sizehint!(msg, 2 * length(TASK_WIRE_KEYS))
+
+    for k in TASK_WIRE_KEYS
+        haskey(task, k) && (msg[k] = task[k])
+    end
+
+    msg[:type] = type
+
+    msg
+end
+
+"""
+    _local_copy!(msg::Dict{Symbol, Any})::Dict{Symbol, Any}
+
+Turns a task received from another MPI process into a descriptor that can be executed locally, 
+adding the entries that are not sent (dependency counter, child and dependent task lists, state and output).
+"""
+function _local_copy!(msg::Dict{Symbol, Any})::Dict{Symbol, Any}
+    msg[:deps] = Threads.Atomic{UInt}(0)
+    msg[:completed] = Vector{Dict{Symbol, Any}}()
+    msg[:dependent] = Vector{Dict{Symbol, Any}}()
+    msg[:state] = pending
+    msg[:out] = nothing
+
+    msg
+end
+
 """
     wait(tasks::Union{Vector{Future}, Future, Nothing} = nothing; return_completed::Bool = false)
 
@@ -1530,7 +1596,7 @@ function _release_dependent_tasks(task::Dict{Symbol, Any})
     for dep_task in task[:dependent]
         if Threads.atomic_sub!(dep_task[:deps], UInt(1)) == 1
             ctx[].rank == dep_task[:node] ? enqueue(dep_task[:level], dep_task) : begin
-                        dep_task[:type] = "enqueue"; _send(dep_task, ctx[].comm; dest = dep_task[:node], tag = TORCALIA_MANAGER_TAG)
+                        _send(_wire_task(dep_task, "enqueue"), ctx[].comm; dest = dep_task[:node], tag = TORCALIA_MANAGER_TAG)
                     end
         end
     end
