@@ -24,6 +24,8 @@ Executed on a single MPI process.
 using Test
 using Logging
 
+using MPI
+
 import Torcalia as Torc
 
 const RT = Torc.runtime
@@ -148,6 +150,43 @@ mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
         @test (@allocated RT.dequeue_steal()) == 0
         @test isempty(RT.NO_TASK)
         @test !RT._is_task(RT.NO_TASK) && RT._is_task(nothing) && RT._is_task(Dict{Symbol, Any}(:f => identity))
+    end
+
+        @testset "work stealing: victims, matched receive, coarsest task" begin
+        for num_procs in 2:6, rank in 0:num_procs - 1, start in 0:num_procs - 2
+            victims = [RT._victim(rank, num_procs, start, i) for i in 0:num_procs - 2]
+            
+            @test sort(victims) == [k for k in 0:num_procs - 1 if k != rank]
+        end
+        
+        @test length(Set(RT._victim(0, 8, start, 0) for start in 0:6)) == 7
+
+        @test RT._try_recv(MPI.COMM_SELF, 0, 77) == (false, nothing)
+        
+        req = MPI.isend(Dict(:type => "nowork"), MPI.COMM_SELF; dest = 0, tag = 77)
+        
+        received, obj = false, nothing
+        
+        while !received
+            received, obj = RT._try_recv(MPI.COMM_SELF, 0, 77)
+        end
+        
+        MPI.Wait(req)
+        
+        @test obj == Dict(:type => "nowork")
+        @test RT._try_recv(MPI.COMM_SELF, 0, 77) == (false, nothing)
+
+        mk(level, pinned) = Dict{Symbol, Any}(:level => UInt(level), :forced_node => pinned, :priority => Torc.TaskPriority.low)
+        
+        inner, outer, pinned = mk(5, false), mk(2, false), mk(1, true)
+        
+        RT.enqueue(UInt(5), inner); RT.enqueue(UInt(2), outer); RT.enqueue(UInt(1), pinned)
+        
+        @test RT.dequeue_steal() === outer
+        @test RT.dequeue_steal() === inner
+        @test RT.dequeue_steal() === RT.NO_TASK
+        @test RT.dequeue() === pinned
+        @test RT.dequeue() === RT.NO_TASK
     end
 
     @testset "distribution policy parsing" begin
