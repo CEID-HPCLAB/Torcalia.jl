@@ -1,0 +1,60 @@
+
+"""
+Checks that runtime failures end the program with an error instead of a hang.
+
+Executed once, as a single Julia process without `mpiexec`; each check launches its own MPI program.
+"""
+
+using Test
+using MPI
+
+const PROJECT = dirname(Base.active_project())
+const THREADS = VERSION >= v"1.12" ? "2,0" : "2"
+
+"""
+    run_program(code::String, nprocs::Int; timeout::Real = 300)::Tuple{Symbol, String}
+
+Runs `code` with `nprocs` MPI processes and returns `(:failed, output)` or `(:passed, output)`
+if the program exited, or `(:timed_out, output)` if it was still running after `timeout` seconds.
+"""
+function run_program(code::String, nprocs::Int; timeout::Real = 300)::Tuple{Symbol, String}
+    julia = `$(Base.julia_cmd()) --startup-file=no --project=$PROJECT --threads=$THREADS -e $code`
+    out = Base.BufferStream()
+    
+    proc = run(pipeline(ignorestatus(`$(MPI.mpiexec()) -n $nprocs $julia`); stdout = out, stderr = out); wait = false)
+
+    if timedwait(() -> process_exited(proc), timeout; pollint = 0.5) === :timed_out
+        kill(proc); sleep(2); process_exited(proc) || kill(proc, Base.SIGKILL)
+        close(out)
+        
+        return :timed_out, String(read(out))
+    end
+
+    close(out)
+    
+    (success(proc) ? :passed : :failed), String(read(out))
+end
+
+@testset "failure handling" begin
+    @testset "a failing manager thread aborts the program" begin
+        # Rank 0 sends a malformed "enqueue" message (no `:level`) to the manager thread of rank 1,
+        # which throws a `KeyError` while handling it
+        code = """
+            import Torcalia as Torc
+            const RT = Torc.runtime
+            
+            Torc.init() do
+                RT._send(Dict{Symbol, Any}(:type => "enqueue"), RT.ctx[].comm; dest = 1, tag = RT.config.TORCALIA_MANAGER_TAG)
+                Torc.wait(Torc.submit(sleep, 600; node = 1, forced_node = true))
+            end
+        """
+
+        status, output = run_program(code, 2)
+
+        status == :failed || println(output)
+        
+        @test status == :failed
+        @test occursin("manager thread of MPI process 1 failed", output)
+        @test occursin("KeyError", output)
+    end
+end
