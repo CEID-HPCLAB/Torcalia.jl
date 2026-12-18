@@ -55,7 +55,7 @@ end
 
 const CONFIGS = parse_configs(get(ENV, "TORCALIA_TEST_CONFIGS", "1x1,1x2,2x2,2x3"))
 
-const STANDALONE_SUITES = ["aqua.jl", "startup.jl"]
+const STANDALONE_SUITES = ["aqua.jl", "startup.jl", "failures.jl"]
 
 const SERIAL_SUITES = ["unit.jl"]
 

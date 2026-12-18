@@ -156,6 +156,7 @@ const completed_tasks_lock = Threads.SpinLock()
 const dependent_tasks_lock = Threads.SpinLock()
 
 const shutdown_node_flag = Ref{Bool}(false)
+const torcalia_terminate_flag = Threads.Atomic{Bool}(false)
 
 function __init__()
     # Default logging level is `Logging.Debug` (users can change it via `set_logger_level(level::LogLevel)`)
@@ -1095,7 +1096,7 @@ function steal()::Dict{Symbol, Any}
     task = Dict(:type => "nowork"); request = Dict(:type => "steal")
     
     for node in Base.filter(x -> x != ctx[].rank, 0:ctx[].num_procs - 1)
-        torcalia_terminate_flag && return task
+        torcalia_terminate_flag[] && return task
 
         _send(request, ctx[].comm; dest = node, tag = TORCALIA_MANAGER_TAG)
 
@@ -1125,10 +1126,44 @@ enqueuing incoming tasks, processing task-completion messages, and managing node
 function manager_thread()
     _torcalia_tls_set_id(Threads.nthreads())
     
-    global torcalia_terminate_flag = false
+    torcalia_terminate_flag[] = false
     
     notify(manager_thread_lock)
+
+    try
+        _manager_loop()
+    catch err
+        _manager_failed(err, catch_backtrace())
+    end
+
+    notify(manager_thread_lock)
+end
+
+"""
+    _manager_failed(err, bt)
+
+Called when the manager thread throws. Reports the error and aborts all MPI processes.
+
+Without the manager thread, the current MPI process no longer serves task stealing requests, incoming tasks or results, 
+so the other processes would wait for it forever. Aborting turns this silent hang into an error with a stack trace.
+"""
+function _manager_failed(err, bt)
+    @error "Torcalia: the manager thread of MPI process $(ctx[].rank) failed; aborting all MPI processes"
     
+    # The Torcalia logger prints only the message, so the error and its stack trace are written to stderr explicitly
+    showerror(stderr, err, bt); println(stderr)
+    
+    flush(stderr); flush(stdout)
+    
+    MPI.Abort(ctx[].comm, 1)
+end
+
+"""
+    _manager_loop()
+
+Receives and handles the messages sent to the manager thread until an `"exit"` or `"remove"` message arrives.
+"""
+function _manager_loop()
     while true
         flag, status = false, nothing; backoff = 1e-6
         
@@ -1148,7 +1183,7 @@ function manager_thread()
             end
 
             "terminate" => begin
-                global torcalia_terminate_flag = true
+                torcalia_terminate_flag[] = true
 
                 # Notify all worker threads to terminate, enqueueing TORCALIA_NUM_WORKERS[] termination signals
                 foreach(_ -> enqueue(UInt(1), nothing), 1:TORCALIA_NUM_WORKERS[])
@@ -1203,10 +1238,8 @@ function manager_thread()
                 # Otherwise, that worker thread may block indefinitely, resulting in a deadlock during shutdown
                 t = if isnothing(task)
                     enqueue(UInt(1), nothing); Dict{Symbol, Any}(:type => "nowork")
-                
                 elseif task === NO_TASK
                     Dict{Symbol, Any}(:type => "nowork")
-                
                 else
                     task[:type] = "stolen"
                     task[:counted] && (torcalia_stolen[] += 1)
@@ -1239,7 +1272,7 @@ function manager_thread()
         end
     end
 
-    notify(manager_thread_lock)
+    nothing
 end
 
 """
@@ -1629,7 +1662,7 @@ Initiates the shutdown of the master node's worker threads and sends termination
 of all remote MPI nodes to shutdown their worker threads.
 """
 function _finalize()
-    global torcalia_terminate_flag = true
+    torcalia_terminate_flag[] = true
     
     foreach(_ -> enqueue(UInt(1), nothing), 1:TORCALIA_NUM_WORKERS[]) 
     
