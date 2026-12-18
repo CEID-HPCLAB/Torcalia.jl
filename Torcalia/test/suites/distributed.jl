@@ -199,6 +199,13 @@ run_torcalia_tests("distributed") do
         @test Set(keys(msg)) == Set((RT.TASK_WIRE_KEYS..., :type))
         @test fs[40].desc[:dependent] isa Vector && !haskey(fs[40].desc, :type)
 
+        copy = RT._local_copy!(RT._wire_task(fs[40].desc, "stolen")); copy[:homenode] = RT.ctx[].rank
+        n = length(RT.torcalia_remote_tasks)
+        
+        RT._ship_task(copy, "stolen")
+        
+        @test length(RT.torcalia_remote_tasks) == n
+
         a = Torc.submit(square, 6; node = 0)
         b = Torc.submit(dep_input, a; node = last_node(), forced_node = true)
         Torc.wait(b)
