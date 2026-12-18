@@ -128,6 +128,29 @@ mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
         @test isempty(q.items)
     end
 
+        @testset "empty polling: no allocation, no lock" begin
+        q = RT.ConcurrentPriorityQueue{Int}()
+
+        lock(q.lock)
+        t = Threads.@spawn (RT._maybepopfirst!(q), isempty(q))
+        @test timedwait(() -> istaskdone(t), 5.0) == :ok
+        unlock(q.lock)
+        @test fetch(t) == (nothing, true)
+
+        push!(q, 7, UInt(2))
+        @test q.size[] == 1 && !isempty(q)
+        @test something(RT._maybepopfirst!(q)) == 7
+        @test q.size[] == 0 && isempty(q)
+
+        RT.dequeue(); RT.dequeue_steal()
+        @test RT.dequeue() === RT.NO_TASK
+        @test RT.dequeue_steal() === RT.NO_TASK
+        @test (@allocated RT.dequeue()) == 0
+        @test (@allocated RT.dequeue_steal()) == 0
+        @test isempty(RT.NO_TASK)
+        @test !RT._is_task(RT.NO_TASK) && RT._is_task(nothing) && RT._is_task(Dict{Symbol, Any}(:f => identity))
+    end
+
     @testset "distribution policy parsing" begin
         @test RT._parse_policy("ROUND_ROBIN") == RT.ROUND_ROBIN
         @test RT._parse_policy("  local ")    == RT.LOCAL
