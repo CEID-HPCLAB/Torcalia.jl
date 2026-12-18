@@ -216,14 +216,16 @@ end
 
 Thread-safe priority queue. 
 
-Wraps `DataStructures.PriorityQueue`.
+Wraps `DataStructures.PriorityQueue`. The number of items is also kept in the atomic counter `size`,
+so that `isempty` and `_maybepopfirst!` on an empty queue return without taking the lock.
 """
 mutable struct ConcurrentPriorityQueue{T}
     queue::PriorityQueue{Int, Tuple{UInt, Int}}
     items::Dict{Int, T}
     seq::Int
     lock::Threads.SpinLock
-    ConcurrentPriorityQueue{T}() where T = new(PriorityQueue{Int, Tuple{UInt, Int}}(Base.Order.Reverse), Dict{Int, T}(), 0, Threads.SpinLock())
+    size::Threads.Atomic{Int}
+    ConcurrentPriorityQueue{T}() where T = new(PriorityQueue{Int, Tuple{UInt, Int}}(Base.Order.Reverse), Dict{Int, T}(), 0, Threads.SpinLock(), Threads.Atomic{Int}(0))
 end
 
 """
@@ -238,6 +240,7 @@ function Base.push!(priority_queue::ConcurrentPriorityQueue{T}, item::T, priorit
         
         priority_queue.items[priority_queue.seq] = item
         push!(priority_queue.queue, priority_queue.seq => (priority, -priority_queue.seq))
+        Threads.atomic_add!(priority_queue.size, 1)
     finally
         unlock(priority_queue.lock)
     end
@@ -249,11 +252,14 @@ end
 Remove and return the highest-priority item, or nothing if `priority_queue` is empty.
 """
 function _maybepopfirst!(priority_queue::ConcurrentPriorityQueue{T}) where T
+    priority_queue.size[] == 0 && return nothing
+    
     lock(priority_queue.lock)
     try
         isempty(priority_queue.queue) && return nothing
         
         seq = popfirst!(priority_queue.queue).first
+        Threads.atomic_sub!(priority_queue.size, 1)
         
         return Some(pop!(priority_queue.items, seq))
     finally
@@ -266,15 +272,7 @@ end
 
 Returns `true` if the `priority_queue` is empty, `false` otherwise.
 """
-Base.isempty(priority_queue::ConcurrentPriorityQueue) = begin
-    lock(priority_queue.lock)
-    
-    try
-        return isempty(priority_queue.queue)
-    finally
-        unlock(priority_queue.lock)
-    end
-end
+Base.isempty(priority_queue::ConcurrentPriorityQueue) = priority_queue.size[] == 0
 
 const torcalia_priority_queue = ConcurrentPriorityQueue{Dict{Symbol, Any}}()
 
@@ -361,7 +359,16 @@ Wakes up the worker waiting for the completion of `task`, i.e., the worker that 
     nothing
 end
 
-@inline _is_task(task) = isnothing(task) || !isempty(task)
+"""
+    NO_TASK
+
+Shared sentinel returned by `dequeue`, `dequeue_steal` and `_idle_wait` when no task is available.
+
+It is compared by identity (`===`) and must never be modified.
+"""
+const NO_TASK = Dict{Symbol, Any}()
+
+@inline _is_task(task) = task !== NO_TASK
 
 """
     _idle_wait(done::Function)
@@ -377,7 +384,7 @@ function _idle_wait(done::Function)
     while true
         Threads.atomic_add!(torcalia_spinning, 1)
         t0 = time_ns()
-        task = Dict{Symbol, Any}()
+        task = NO_TASK
 
         while true
             task = dequeue()
@@ -393,7 +400,7 @@ function _idle_wait(done::Function)
 
         _is_task(task) && return task
 
-        done() && (_wake_one(); return Dict{Symbol, Any}())
+        done() && (_wake_one(); return NO_TASK)
 
         Threads.atomic_xchg!(torcalia_worker_state[id], WORKER_SLEEPING)
         Threads.atomic_add!(torcalia_sleeping, 1)
@@ -413,7 +420,7 @@ function _idle_wait(done::Function)
             _is_task(task) && return task
 
             _wake_one()
-            return Dict{Symbol, Any}()
+            return NO_TASK
         end
 
         Base.wait(torcalia_worker_event[id])
@@ -880,7 +887,7 @@ function worker(torcalia_id::Int)
         # typically in response to a shutdown signal from the manager thread
         isnothing(task) ? break : nothing
 
-        if isempty(task)
+        if task === NO_TASK
             if ctx[].num_procs > 1 && TORCALIA_STEALING_ENABLED[]
                 task = steal()
                 Threads.atomic_add!(torcalia_steal_attempts, UInt(1))
@@ -1155,13 +1162,15 @@ function manager_thread()
                 # The dequeued sentinel must be re-enqueued to ensure that the local worker thread for which it was intended
                 # can eventually retrieve it 
                 # Otherwise, that worker thread may block indefinitely, resulting in a deadlock during shutdown
-                t = isnothing(task) ? (enqueue(UInt(1), nothing); Dict(:type => "nowork")) : begin
-                    task[:type] = isempty(task) ? "nowork" : "stolen"
-                    
-                    if task[:type] == "stolen" && task[:counted]
-                        torcalia_stolen[] += 1
-                    end
-                    
+                t = if isnothing(task)
+                    enqueue(UInt(1), nothing); Dict{Symbol, Any}(:type => "nowork")
+                
+                elseif task === NO_TASK
+                    Dict{Symbol, Any}(:type => "nowork")
+                
+                else
+                    task[:type] = "stolen"
+                    task[:counted] && (torcalia_stolen[] += 1)
                     task
                 end
 
@@ -1248,7 +1257,7 @@ Tasks are dequeued according to the following scheduling policy:
         end
     end
 
-    Dict{Symbol, Any}()
+    NO_TASK
 end
 
 """
@@ -1295,7 +1304,7 @@ Tasks are dequeued according to the following scheduling policy:
         end
     end
 
-    Dict{Symbol, Any}()
+    NO_TASK
 end
 
 """
@@ -1318,7 +1327,7 @@ function wait_tasks_dispatch_loop(done::Function)
             continue
         end
 
-        if isempty(task)
+        if task === NO_TASK
             if ctx[].num_procs > 1 && TORCALIA_STEALING_ENABLED[]
                 task = steal()
                 
@@ -1335,7 +1344,7 @@ function wait_tasks_dispatch_loop(done::Function)
             else
                 task = _idle_wait(done)
                 isnothing(task) && (enqueue(UInt(1), nothing); _nap(TORCALIA_WORKER_YIELDTIME[]); continue)
-                isempty(task) && continue
+                task === NO_TASK && continue
             end
         end
         
