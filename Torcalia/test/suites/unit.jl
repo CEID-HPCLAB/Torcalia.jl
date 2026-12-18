@@ -129,7 +129,7 @@ mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
         @test isempty(q.items)
     end
 
-        @testset "empty polling: no allocation, no lock" begin
+    @testset "empty polling: no allocation, no lock" begin
         q = RT.ConcurrentPriorityQueue{Int}()
 
         lock(q.lock)
@@ -152,7 +152,7 @@ mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
         @test !RT._is_task(RT.NO_TASK) && RT._is_task(nothing) && RT._is_task(Dict{Symbol, Any}(:f => identity))
     end
 
-        @testset "work stealing: victims, matched receive, coarsest task" begin
+    @testset "work stealing: victims, matched receive, coarsest task" begin
         for num_procs in 2:6, rank in 0:num_procs - 1, start in 0:num_procs - 2
             victims = [RT._victim(rank, num_procs, start, i) for i in 0:num_procs - 2]
             
@@ -186,6 +186,38 @@ mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
         @test RT.dequeue_steal() === inner
         @test RT.dequeue_steal() === RT.NO_TASK
         @test RT.dequeue() === pinned
+        @test RT.dequeue() === RT.NO_TASK
+    end
+
+    @testset "work stealing: half of the stealable tasks per request" begin
+        mk(level) = Dict{Symbol, Any}(:level => UInt(level), :forced_node => false, :priority => Torc.TaskPriority.low)
+        drain() = (n = 0; while RT.dequeue() !== RT.NO_TASK; n += 1; end; n)
+
+        @test isempty(RT._take_for_thief(8))
+
+        ts = [mk(l) for l in (4, 1, 3, 2, 5)]
+        foreach(t -> RT.enqueue(t[:level], t), ts)
+        
+        given = RT._take_for_thief(8)
+        
+        @test [t[:level] for t in given] == [1, 2]
+        @test drain() == 3
+
+        RT.enqueue(UInt(3), mk(3))
+        
+        @test length(RT._take_for_thief(8)) == 1
+        @test drain() == 0
+
+        foreach(l -> RT.enqueue(UInt(l), mk(l)), repeat(1:5, 4))
+        
+        @test length(RT._take_for_thief(3)) == 3
+        @test drain() == 17
+
+        RT.enqueue(UInt(1), nothing); RT.enqueue(UInt(2), mk(2))
+        
+        @test isempty(RT._take_for_thief(8))
+        @test RT.dequeue() === nothing
+        @test RT.dequeue()[:level] == 2
         @test RT.dequeue() === RT.NO_TASK
     end
 

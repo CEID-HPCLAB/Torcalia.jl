@@ -61,6 +61,9 @@ const TORCALIA_WORKER_YIELDTIME = Ref{Float64}(0.01)
 # Time (in nanoseconds) an idle worker spins before going to sleep (`TORCALIA_BLOCKTIME` env variable, in seconds)
 const TORCALIA_BLOCKTIME_NS = Ref{UInt64}(100_000)
 
+# Maximum number of tasks handed to a thief by a single stealing request (`TORCALIA_STEAL_MAX` env variable)
+const TORCALIA_STEAL_MAX = Ref{Int}(8)
+
 @enum DistributionPolicy ROUND_ROBIN LOCAL RANDOM WRR
 
 const TORCALIA_DISTRIBUTION_POLICY = Ref{DistributionPolicy}()
@@ -165,6 +168,7 @@ function __init__()
     TORCALIA_MANAGER_YIELDTIME[] = (arg = tryparse(Float64, Base.get(ENV, "TORCALIA_MANAGER_YIELDTIME", "0.01"))) === nothing ? 0.01 : arg
     TORCALIA_WORKER_YIELDTIME[] = (arg = tryparse(Float64, Base.get(ENV, "TORCALIA_WORKER_YIELDTIME", "0.01"))) === nothing ? 0.01 : arg
     TORCALIA_BLOCKTIME_NS[] = round(UInt64, 1e9 * ((arg = tryparse(Float64, Base.get(ENV, "TORCALIA_BLOCKTIME", "0.0001"))) === nothing ? 0.0001 : arg))
+    TORCALIA_STEAL_MAX[] = max(1, something(tryparse(Int, Base.get(ENV, "TORCALIA_STEAL_MAX", "8")), 8))
     
     # Configure the task distribution policy via the `TORCALIA_DISTRIBUTION_POLICY` env variable (default: ROUND_ROBIN)
     TORCALIA_DISTRIBUTION_POLICY[] = _parse_policy(Base.get(ENV, "TORCALIA_DISTRIBUTION_POLICY", "ROUND_ROBIN"))
@@ -1147,10 +1151,60 @@ function steal()::Dict{Symbol, Any}
             _nap(backoff); backoff = min(2 * backoff, TORCALIA_WORKER_YIELDTIME[])
         end
 
-        response[:type] == "nowork" || return _local_copy!(response)
+        response[:type] == "nowork" && continue
+
+        # The first stolen task is executed right away; the others are queued locally (they can be stolen again)
+        tasks = response[:tasks]::Vector{Dict{Symbol, Any}}
+
+        for k in 2:length(tasks)
+            t = _local_copy!(tasks[k])
+            
+            t[:counted] && Threads.atomic_add!(torcalia_stole, UInt(1))
+            
+            enqueue(t[:level], t)
+        end
+
+        return _local_copy!(tasks[1])
     end
     
     task
+end
+
+"""
+    _take_for_thief(max_tasks::Int)::Vector{Dict{Symbol, Any}}
+
+Removes from the local queues the tasks handed to a thief by a single stealing request: half of the stealable tasks found
+(at least one, at most `max_tasks`), coarsest first. The remaining ones are put back for the local worker threads.
+
+At most `2 * max_tasks` tasks are examined, so that serving a request takes bounded time. A termination sentinel is put back
+and ends the search, since it is meant for a local worker thread.
+"""
+function _take_for_thief(max_tasks::Int)::Vector{Dict{Symbol, Any}}
+    found = Dict{Symbol, Any}[]
+
+    while length(found) < 2 * max_tasks
+        task = dequeue_steal()
+        
+        task === NO_TASK && break
+        
+        if isnothing(task)
+            enqueue(UInt(1), nothing)
+            break
+        end
+
+        push!(found, task)
+    end
+
+    isempty(found) && return found
+
+    give = max(1, length(found) ÷ 2)
+
+    # The victim keeps the finer-grained ones
+    for task in @view found[give + 1:end]
+        enqueue(task[:level], task)
+    end
+
+    resize!(found, give)
 end
 
 """
@@ -1264,23 +1318,17 @@ function _manager_loop()
             end
 
             "steal" => begin
-                task = dequeue_steal()
-                
                 # If no task is available for stealing, send a "nowork" response to the requesting MPI process
-                # `task` === nothing indicates that a termination sentinel has been dequeued from the local workpile
-                # This can occur during shutdown if a worker thread on a remote MPI process issues a task stealing request
-                # after this process has begun shutting down and enqueued termination signals, 
-                # but before the remote worker has received its own termination sentinel
-                # The dequeued sentinel must be re-enqueued to ensure that the local worker thread for which it was intended
-                # can eventually retrieve it 
-                # Otherwise, that worker thread may block indefinitely, resulting in a deadlock during shutdown
-                t = if isnothing(task)
-                    enqueue(UInt(1), nothing); Dict{Symbol, Any}(:type => "nowork")
-                elseif task === NO_TASK
+                # A termination sentinel found in the local workpile is put back by `_take_for_thief`, so that the local
+                # worker thread for which it was intended can eventually retrieve it; otherwise, that worker thread
+                # may block indefinitely, resulting in a deadlock during shutdown
+                stolen = _take_for_thief(TORCALIA_STEAL_MAX[])
+
+                t = if isempty(stolen)
                     Dict{Symbol, Any}(:type => "nowork")
                 else
-                    task[:counted] && (torcalia_stolen[] += 1)
-                    _wire_task(task, "stolen")
+                    torcalia_stolen[] += count(x -> x[:counted]::Bool, stolen)
+                    Dict{Symbol, Any}(:type => "stolen", :tasks => Dict{Symbol, Any}[_wire_task(x, "stolen") for x in stolen])
                 end
 
                 _send(t, ctx[].comm; dest = status.source, tag = TORCALIA_STEAL_RESPONSE_TAG)
