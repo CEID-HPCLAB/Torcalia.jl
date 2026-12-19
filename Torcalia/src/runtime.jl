@@ -444,11 +444,10 @@ function _idle_wait(done::Function)
             if Threads.atomic_cas!(torcalia_worker_state[id], WORKER_SLEEPING, WORKER_ACTIVE) == WORKER_SLEEPING
                 Threads.atomic_sub!(torcalia_sleeping, 1)
             else
-                # Another thread has already woken up this worker: consume its notification
                 Base.wait(torcalia_worker_event[id])
             end
             
-            _is_task(task) && return task
+            _is_task(task) && (_wake_one(); return task)
 
             _wake_one()
             return NO_TASK
