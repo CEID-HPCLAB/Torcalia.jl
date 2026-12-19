@@ -319,4 +319,32 @@ mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
             @test RT._may_hold_future(T)
         end
     end
+
+    @testset "idle worker that finds a task before sleeping wakes another worker" begin
+        if length(RT.torcalia_worker_state) >= 2
+            tls_id = RT._torcalia_tls_get_id(); blocktime = RT.TORCALIA_BLOCKTIME_NS[]
+            RT._torcalia_tls_set_id(1); RT.TORCALIA_BLOCKTIME_NS[] = 0
+
+            Threads.atomic_xchg!(RT.torcalia_worker_state[2], RT.WORKER_SLEEPING)
+            Threads.atomic_xchg!(RT.torcalia_sleeping, 1)
+
+            tasks = [Dict{Symbol, Any}(:id => i) for i in 1:2]; arrived = false
+            arrive = () -> (arrived || (foreach(t -> push!(RT.torcalia_queue[1], t), tasks); arrived = true); false)
+
+            try
+                @test RT._idle_wait(arrive) === tasks[1]
+
+                @test RT.torcalia_worker_state[2][] == RT.WORKER_ACTIVE
+                @test RT.torcalia_sleeping[] == 0
+                @test RT.dequeue() === tasks[2]
+            finally
+                while RT.dequeue() !== RT.NO_TASK end
+                
+                Threads.atomic_xchg!(RT.torcalia_worker_state[2], RT.WORKER_ACTIVE); Threads.atomic_xchg!(RT.torcalia_sleeping, 0)
+                reset(RT.torcalia_worker_event[2])
+                
+                RT._torcalia_tls_set_id(tls_id); RT.TORCALIA_BLOCKTIME_NS[] = blocktime
+            end
+        end
+    end
 end
