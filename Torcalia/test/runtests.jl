@@ -25,7 +25,7 @@ standalone program that is launched with `mpiexec` under several configurations
 (MPI processes × threads per process).
 
 Environment variables:
-- `TORCALIA_TEST_CONFIGS`: comma-separated list of `<nprocs>x<nthreads>` entries (default: "1x1,1x2,2x2,2x3")
+- `TORCALIA_TEST_CONFIGS`: comma-separated list of `<nprocs>x<nthreads>` entries (default: "1x1,1x2,2x2,2x3,3x2")
 - `TORCALIA_TEST_TIMEOUT`: per-run timeout in seconds (default: 900)
 - `TORCALIA_TEST_SUITES`: comma-separated subset of suites to run (default: all suites)
 """
@@ -53,7 +53,7 @@ function parse_configs(spec::AbstractString)::Vector{Tuple{Int, Int}}
     configs
 end
 
-const CONFIGS = parse_configs(get(ENV, "TORCALIA_TEST_CONFIGS", "1x1,1x2,2x2,2x3"))
+const CONFIGS = parse_configs(get(ENV, "TORCALIA_TEST_CONFIGS", "1x1,1x2,2x2,2x3,3x2"))
 
 const STANDALONE_SUITES = ["aqua.jl", "startup.jl", "failures.jl"]
 
