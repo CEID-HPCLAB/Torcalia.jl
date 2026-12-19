@@ -861,7 +861,10 @@ Additional routines are provided for engine setup, querying the runtime environm
 
   If `tasks` is omitted, waits for all child tasks spawned by the calling task to complete.
 
-  If `return_completed` is `true`, returns a `Vector` of `Future` objects corresponding to the completed tasks.
+  If `return_completed` is `true`, returns a `Vector` of `Future` objects corresponding to the completed tasks. When `tasks` is omitted, these are the child tasks that completed since the previous `wait()` without `tasks` in the calling task.
+
+> [!IMPORTANT]
+> Since v0.2.0, each `wait()` without `tasks` releases the runtime's references to the child tasks it waited for, so that a long-running program does not keep every task it ever submitted in memory. Consequently, `wait(; return_completed = true)` returns only the child tasks that completed since the previous such call, not all of them since the start of the program. A `Future` returned by `submit` remains valid as long as it is referenced, and its result can be read at any time.
 
 
 - ```julia

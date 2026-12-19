@@ -1019,7 +1019,7 @@ The child is added to the list returned by `wait(; return_completed = true)` fir
 as soon as its counter reaches zero, so the list must already contain the child at that point. 
 Nothing is added once `parent` itself has completed, since nobody can wait as `parent` anymore.
 """
-@inline function _child_completed!(parent::Dict{Symbol, Any}, task::Dict{Symbol, Any})
+@noinline function _child_completed!(parent::Dict{Symbol, Any}, task::Dict{Symbol, Any})
     lock(completed_tasks_lock)
     
     try
@@ -1356,6 +1356,46 @@ function _manager_failed(err, bt)
 end
 
 """
+    _handle_answer(msg::Dict{Symbol, Any})
+
+Handles the result of a task that was executed by another MPI process: copies it into the task submitted by the current process,
+marks that task as completed and releases the tasks that depend on it. Called by the manager thread.
+
+Kept out of `_manager_loop` on purpose (`@noinline`): `_manager_loop` never returns, so values that its frame keeps
+(such as the old storage of a vector that grew while a child task was recorded) would stay reachable for the whole run.
+"""
+@noinline function _handle_answer(msg::Dict{Symbol, Any})
+    native_task = _claim_remote_task(msg[:mytask])
+
+    native_task[:out] = msg[:out]
+
+    native_task[:start_t] = msg[:start_t]; native_task[:end_t] = msg[:end_t]
+
+    _child_completed!(native_task[:parent], native_task)
+
+    _capture_time_stats(native_task[:submit_t], native_task[:start_t], native_task[:end_t])
+
+    sync_callback = !isnothing(native_task[:callback]) && !native_task[:async_callback]
+
+    if sync_callback
+        # The manager thread delegates the synchronous callback to a local worker thread, 
+        # so that it keeps serving MPI messages while the callback is executed
+        _delegate_sync_callback(native_task)
+
+    else
+        _set_completed!(native_task)
+
+        _notify_completion(native_task)
+
+        !isnothing(native_task[:callback]) ? exec_task_callback(native_task) : nothing
+
+        _release_dependent_tasks(native_task)
+    end
+
+    nothing
+end
+
+"""
     _manager_loop()
 
 Receives and handles the messages sent to the manager thread until an `"exit"` or `"remove"` message arrives.
@@ -1391,32 +1431,7 @@ function _manager_loop()
             end
 
             "answer" => begin
-                native_task = _claim_remote_task(task[:mytask])
-                
-                native_task[:out] = task[:out]
-
-                native_task[:start_t] = task[:start_t]; native_task[:end_t] = task[:end_t]
-                
-                _child_completed!(native_task[:parent], native_task)
-
-                _capture_time_stats(native_task[:submit_t], native_task[:start_t], native_task[:end_t])
-
-                sync_callback = !isnothing(native_task[:callback]) && !native_task[:async_callback]
-
-                if sync_callback
-                    # The manager thread delegates the synchronous callback to a local worker thread, 
-                    # so that it keeps serving MPI messages while the callback is executed
-                    _delegate_sync_callback(native_task)
-                
-                else
-                    _set_completed!(native_task)
-
-                    _notify_completion(native_task)
-
-                    !isnothing(native_task[:callback]) ? exec_task_callback(native_task) : nothing
-                    
-                    _release_dependent_tasks(native_task)
-                end
+                _handle_answer(task)
             end
 
             "steal" => begin
@@ -1676,7 +1691,8 @@ Waits for the specified tasks to complete.
 
 If `tasks` is `nothing`, waits for all tasks spawned by the current task to complete.
 
-If `return_completed` is `true`, returns the `Future` objects for the completed tasks.
+If `return_completed` is `true`, returns the `Future` objects for the completed tasks. With `tasks = nothing`, 
+these are the child tasks that completed since the previous call of `wait()` without `tasks` in the current task.
 """
 function wait(tasks::Union{Vector{Future}, Future, Nothing} = nothing; return_completed::Bool = false)
     isnothing(tasks) && return _waitall(return_completed)
@@ -1693,7 +1709,11 @@ Waits for all tasks spawned by the current task (child tasks) to complete.
 
 While waiting, the current worker thread participates in executing pending tasks rather than remaining idle.
 
-If `return_completed` is `true`, returns the `Future` objects for the completed tasks.
+If `return_completed` is `true`, returns the `Future` objects for the child tasks that completed since the previous call
+of `_waitall` in the current task.
+
+The list of completed child tasks is emptied in both cases: otherwise, a task that keeps submitting and waiting 
+(such as the main task of a long-running program) would keep every task it ever submitted alive.
 """
 function _waitall(return_completed::Bool)
     main_task = _torcalia_tls_get_curr_task()
@@ -1703,7 +1723,20 @@ function _waitall(return_completed::Bool)
 
     _torcalia_tls_set_curr_task(main_task)
 
-    return_completed ? Future[task[:myfuture] for task in main_task[:completed] if haskey(task, :myfuture)] : nothing
+    lock(completed_tasks_lock)
+    
+    try
+        children = main_task[:completed]::Vector{Dict{Symbol, Any}}
+        
+        futures = return_completed ? Future[task[:myfuture] for task in children if haskey(task, :myfuture)] : nothing
+        
+        empty!(children)
+        
+        return futures
+    
+    finally
+        unlock(completed_tasks_lock)
+    end
 end
 
 """

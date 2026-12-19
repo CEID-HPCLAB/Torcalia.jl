@@ -75,15 +75,36 @@ const CB_DONE_LOCK = ReentrantLock()
 slow_cb_mark(y) = (sleep(0.2); lock(() -> push!(CB_DONE, y), CB_DONE_LOCK); nothing)
 callback_done(f::Torc.Future)::Bool = lock(() -> Torc.result(f) in CB_DONE, CB_DONE_LOCK)
 
+next_result(f::Torc.Future)::Int = Torc.result(f) + 1
+
+"""
+    submit_pairs(n::Int)::Vector{WeakRef}
+
+Submits `n` pairs of tasks, the second depending on the first, and returns weak references to their descriptors.
+"""
+@noinline function submit_pairs(n::Int)::Vector{WeakRef}
+    refs = WeakRef[]
+
+    for k in 1:n
+        a = Torc.submit(square, k)
+        b = Torc.submit(next_result, a)
+        
+        push!(refs, WeakRef(a.desc), WeakRef(b.desc))
+    end
+
+    refs
+end
+
 const CHILD_REFS = WeakRef[]
 
 """
     spawn_and_wait(n::Int)::Int
 
-Submits `n` child tasks on this process, keeps only weak references to their descriptors, and waits for all of them.
+Submits `n` child tasks (spread over all processes by the default policy), keeps only weak references to their descriptors, 
+and waits for all of them.
 """
 function spawn_and_wait(n::Int)::Int
-    fs = [Torc.submit(square, i; node = 0, forced_node = true) for i in 1:n]
+    fs = [Torc.submit(square, i) for i in 1:n]
     append!(CHILD_REFS, [WeakRef(f.desc) for f in fs])
     
     Torc.wait(fs)
@@ -332,6 +353,29 @@ run_torcalia_tests("tasks") do
         done = Torc.wait(; return_completed = true)
         
         @test all(g -> any(d -> d === g, done), gs)
+
+        hs = [Torc.submit(square, i) for i in 1:5]
+        newer = Torc.wait(; return_completed = true)
+        
+        @test length(newer) == 5 && all(h -> any(d -> d === h, newer), hs)
+        @test isempty(Torc.wait(; return_completed = true))
+    end
+
+    @testset "memory does not grow with the number of tasks (issue #7)" begin
+        refs = submit_pairs(200)
+        
+        Torc.wait()
+        
+        GC.gc(true); GC.gc(true)
+
+        @test count(w -> w.value !== nothing, refs) <= 8
+
+        round!() = (for k in 1:2:4_000; Torc.submit(next_result, Torc.submit(square, k)); end; Torc.wait(); GC.gc(true); GC.gc(true))
+        
+        round!(); before = Base.gc_live_bytes()
+        round!(); round!(); round!()
+        
+        @test (Base.gc_live_bytes() - before) / (3 * 4_000) < 100   # bytes per task; it was ~1,600 before the fix
     end
 
     @testset "invalid arguments" begin
