@@ -1747,7 +1747,36 @@ function _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Unio
 
     _torcalia_tls_set_curr_task(main_task)
 
+    _drop_waited_children!(main_task, tasks)
+
     return_completed ? tasks : nothing
+end
+
+"""
+    _drop_waited_children!(parent::Dict{Symbol, Any}, tasks::Vector{Future})
+
+Removes the tasks of `tasks` that `parent` submitted from its list of completed children.
+
+Tasks waited for with `wait(tasks)` would otherwise stay in that list, and thus alive, until `parent` calls `wait()` or completes.
+"""
+@noinline function _drop_waited_children!(parent::Dict{Symbol, Any}, tasks::Vector{Future})
+    waited = Base.IdSet{Dict{Symbol, Any}}()
+
+    for task in tasks
+        Base.get(task.desc, :parent, nothing) === parent && push!(waited, task.desc)
+    end
+
+    isempty(waited) && return nothing
+
+    lock(completed_tasks_lock)
+    
+    try
+        filter!(task -> !(task in waited), parent[:completed]::Vector{Dict{Symbol, Any}})
+    finally
+        unlock(completed_tasks_lock)
+    end
+
+    nothing
 end
 
 """
