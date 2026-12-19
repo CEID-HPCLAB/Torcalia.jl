@@ -77,6 +77,8 @@ callback_done(f::Torc.Future)::Bool = lock(() -> Torc.result(f) in CB_DONE, CB_D
 
 next_result(f::Torc.Future)::Int = Torc.result(f) + 1
 
+slow_square(x::Int)::Int = (Libc.systemsleep(0.3); x^2)
+
 """
     submit_pairs(n::Int)::Vector{WeakRef}
 
@@ -93,6 +95,19 @@ Submits `n` pairs of tasks, the second depending on the first, and returns weak 
     end
 
     refs
+end
+
+"""
+    submit_dependents(f::Torc.Future, n::Int)::Vector{WeakRef}
+
+Submits `n` tasks that depend on `f` and returns weak references to their descriptors.
+
+`@noinline` keeps the `Future`s in this function's own frame, so that they are not left in a frame of the caller.
+"""
+@noinline function submit_dependents(f::Torc.Future, n::Int)::Vector{WeakRef}
+    fs = [Torc.submit(next_result, f) for _ in 1:n]
+    
+    [WeakRef(g.desc) for g in fs]
 end
 
 const CHILD_REFS = WeakRef[]
@@ -375,7 +390,18 @@ run_torcalia_tests("tasks") do
         round!(); before = Base.gc_live_bytes()
         round!(); round!(); round!()
         
-        @test (Base.gc_live_bytes() - before) / (3 * 4_000) < 100   # bytes per task; it was ~1,600 before the fix
+        @test (Base.gc_live_bytes() - before) / (3 * 4_000) < 100
+
+        slow = Torc.submit(slow_square, 3)
+        drefs = submit_dependents(slow, 50)
+        
+        Torc.wait()
+        
+        GC.gc(true); GC.gc(true)
+
+        @test Torc.result(slow) == 9
+        @test isempty(slow.desc[:dependent])
+        @test count(w -> w.value !== nothing, drefs) <= 8
     end
 
     @testset "invalid arguments" begin
