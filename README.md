@@ -198,7 +198,7 @@ cd Torcalia.jl
 Alternatively, to use `Torcalia` in your own Julia project without cloning the repository, add it directly from GitHub:
 ```julia
 julia> using Pkg
-julia> Pkg.add(url = "https://github.com/CEID-HPCLAB/Torcalia.jl", subdir = "Torcalia", rev = "v0.1.3")
+julia> Pkg.add(url = "https://github.com/CEID-HPCLAB/Torcalia.jl", subdir = "Torcalia", rev = "v0.2.0")
 ```
 
 > [!NOTE]
@@ -1638,7 +1638,7 @@ Torcalia [tasks]: average pending time = 0.270s, average execution time = 0.154s
 
 ### Task Scheduling Policies
 
-In the current release (`v0.1.3`), `Torcalia` supports **four** task scheduling policies:
+In the current release (`v0.2.0`), `Torcalia` supports **four** task scheduling policies:
 
 - **Round-Robin (default)**: Tasks are distributed across MPI processes in a cyclic manner. For example, with `8` tasks and `2` MPI processes, each running `2` worker threads, tasks `1`, `2`, `5`, and `6` are assigned to `MPI rank 0`, while tasks `3`, `4`, `7`, and `8` are assigned to `MPI rank 1`.
 
