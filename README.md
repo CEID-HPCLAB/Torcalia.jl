@@ -499,10 +499,11 @@ Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s
 |:-----:|:--------:|
 | [`aqua.jl`](./Torcalia/test/suites/aqua.jl) | Code quality checks with [Aqua.jl](https://github.com/JuliaTesting/Aqua.jl): method ambiguities, type piracy, stale dependencies, compat bounds, undefined exports, persistent tasks |
 | [`startup.jl`](./Torcalia/test/suites/startup.jl) | Checks performed when the package is loaded (e.g., rejection of interactive threads) |
-| [`unit.jl`](./Torcalia/test/suites/unit.jl) | Public API, configuration, thread-safe priority queue, scheduling-policy parsing, task assignment, logger (single process, runtime not launched) |
-| [`tasks.jl`](./Torcalia/test/suites/tasks.jl) | Task submission and synchronization, positional/keyword arguments, data dependencies (task DAGs), nested parallelism, callbacks, task priorities |
+| [`failures.jl`](./Torcalia/test/suites/failures.jl) | Failure handling: a failing manager thread aborts all MPI processes with a diagnostic instead of hanging |
+| [`unit.jl`](./Torcalia/test/suites/unit.jl) | Public API, configuration, thread-safe priority queue, lock-free and allocation-free polling of empty queues, work-stealing victim selection, matched receive and steal-half policy, scheduling-policy parsing, task assignment, timing statistics, logger (single process, runtime not launched) |
+| [`tasks.jl`](./Torcalia/test/suites/tasks.jl) | Task submission and synchronization, positional/keyword arguments, data dependencies (task DAGs), nested parallelism, callbacks, task priorities, task descriptor construction, release of completed tasks (memory) |
 | [`skeletons.jl`](./Torcalia/test/suites/skeletons.jl) | `map`, `starmap`, `reduce`, `mapReduce`, `filter`, `mapPairs`, `mapPairsReduce`, `scan`, `map_async`, `starmap_async` |
-| [`distributed.jl`](./Torcalia/test/suites/distributed.jl) | Task placement, scheduling policies (Round-Robin, Local, Random, WRR, user-defined), work stealing, SPMD execution, MPI interoperability, MPI shared-memory windows |
+| [`distributed.jl`](./Torcalia/test/suites/distributed.jl) | Task placement, scheduling policies (Round-Robin, Local, Random, WRR, user-defined), work stealing, task messages between MPI processes, SPMD execution, MPI interoperability, MPI shared-memory windows |
 | [`workers.jl`](./Torcalia/test/suites/workers.jl) | Dynamic worker management: launching (`add_worker`) and removing (`remove_worker`) MPI processes at runtime |
 
 To run the complete test suite, execute the following command from the repository root:
@@ -510,7 +511,7 @@ To run the complete test suite, execute the following command from the repositor
 julia --project=Torcalia -e 'using Pkg; Pkg.test()'
 ```
 
-By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, and `2x3` configurations (`<MPI processes>x<threads per process>`), while `workers.jl` is executed only with the configurations that use more than one MPI process. The `aqua.jl` and `startup.jl` suites are executed once, as single Julia processes without `mpiexec`. The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
+By default, every runtime suite is executed with the `1x1`, `1x2`, `2x2`, `2x3`, and `3x2` configurations (`<MPI processes>x<threads per process>`), while `workers.jl` is executed only with the configurations that use more than one MPI process. The `aqua.jl`, `startup.jl`, and `failures.jl` suites are executed once, as single Julia processes without `mpiexec` (`failures.jl` launches its own MPI programs). The configurations, the suites, and the per-run timeout can be selected through environment variables, for example:
 ```bash
 TORCALIA_TEST_CONFIGS="2x2,4x2" TORCALIA_TEST_SUITES="tasks,distributed" TORCALIA_TEST_TIMEOUT=600 julia --project=Torcalia -e 'using Pkg; Pkg.test()'
 ```
@@ -557,7 +558,10 @@ As shown in **Figure 1**, the runtime engine of `Torcalia` is based on a decentr
 
 ### Execution Model
 
-A `Torcalia`-based application consists of multiple MPI processes ❶ running on cluster nodes, each hosting a fixed-size pool of Julia worker threads ❷. In addition to these threads, each MPI process maintains a dedicated manager thread ❸ that handles all remote task- and data-coordination operations, such as serving incoming task stealing requests. These operations are performed asynchronously using explicit MPI primitives that remain **completely transparent** to the user. 
+A `Torcalia`-based application consists of multiple MPI processes ❶ running on cluster nodes, each hosting a fixed-size pool of Julia worker threads ❷. In addition to these threads, each MPI process maintains a dedicated manager thread ❸ that handles all remote task- and data-coordination operations, such as serving incoming task stealing requests. These operations are performed asynchronously using explicit MPI primitives that remain **completely transparent** to the user.
+
+> [!WARNING] 
+> If the manager thread of an MPI process fails with an error, the process reports the error and aborts all MPI processes, so that the application terminates with a diagnostic instead of waiting indefinitely for messages that will never be served.
 
 Using MPI-2 dynamic process management routines, the number of MPI processes can be **dynamically adjusted** at runtime (see [Dynamic Worker Management](#dynamic-worker-management)), which is particularly useful for workloads with time-varying computational demands. Moreover, tasks can be spawned at multiple parallelism levels from any participating MPI process, enabling **nested parallelism** (see [Nested Parallelism](#nested-parallelism)). 
 
@@ -587,7 +591,7 @@ Among *general-purpose* tasks, i.e., those assigned the default priority, tasks 
 
 Beyond *work sharing*, `Torcalia` also employs a *work stealing* mechanism that follows an *on-demand* approach, initiating work stealing only when needed, without requiring global knowledge of system load. 
 
-Specifically, an idle worker thread first attempts to retrieve work from its local workpile. If no tasks are available locally, it issues a synchronous task stealing request to the manager thread of the next MPI process in rank order. If the request yields no work, the worker proceeds to the next rank and repeats the process until a pending task is obtained or all MPI ranks have been queried. 
+Specifically, an idle worker thread first attempts to retrieve work from its local workpile. If no tasks are available locally, it issues a synchronous task stealing request to the manager thread of another MPI process, starting from a randomly chosen rank so that idle workers on different processes do not all query the same process first. The victim hands out half of the tasks available for stealing (at least one, and at most `TORCALIA_STEAL_MAX`), starting from the coarsest ones, i.e., those spawned at the outermost nesting levels, which carry the most work. The thief executes the first stolen task immediately and queues the rest locally, where they can be picked up by the other worker threads of its process. If the request yields no work, the worker proceeds to the next rank and repeats the process until pending tasks are obtained or all MPI ranks have been queried. 
 
 > [!IMPORTANT] 
 > This *work-first, help-then* policy provides adaptive load balancing, minimizing processor idle time even for highly irregular workloads (see [Work Stealing](#work-stealing-1)).
@@ -890,6 +894,9 @@ Additional routines are provided for engine setup, querying the runtime environm
   ```
   
   Returns the keyword arguments of the task function stored in the descriptor of `task`.
+
+> [!NOTE]
+> A `Future` received by a task running on another MPI process (e.g., as an argument) carries the result of the task it refers to, but carries its arguments only when their types cannot contain other `Future` objects. Otherwise, `input` and `kw_input` raise an error on that process; the arguments remain available on the process that submitted the task.
 
 > [!IMPORTANT]
 > By default, skeleton invocations in `Torcalia` include an implicit barrier that waits for all spawned tasks to complete. The `map` and `starmap` skeletons also provide asynchronous variants that return an `AsyncResult` object representing the ongoing computation and its eventual result.
@@ -3412,7 +3419,8 @@ Torcalia.jl/
 - [ ] Integrate support for GPUs (both `NVIDIA` and `AMD`) and other accelerators (**in progress**)
 - [ ] Implement automatic elastic resource management, dynamically scaling computational resources at runtime without user intervention
 - [ ] Implement fault-tolerance mechanisms
-- [ ] Improve the work-stealing mechanism to optimize task redistribution across MPI nodes
+- [X] Improve the work-stealing mechanism to optimize task redistribution across MPI nodes
+- [ ] Implement lifeline-based work stealing, so that idle MPI processes stop polling for work when none is available
 
 ## Citation
 
