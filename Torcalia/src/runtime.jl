@@ -1546,8 +1546,9 @@ Tasks are dequeued according to the following scheduling policy:
             return task
         end
 
-        # Push back because this task is pinned to a specific node and must not be stolen; reinserting prevents it from being lost
-        push!(torcalia_priority_queue, task, task[:priority].val)
+        # Push back because this task is pinned to a specific node and must not be stolen; reinserting prevents it from being lost.
+        # A worker may have found the queue empty while the task was out, and gone to sleep: `enqueue` wakes one up
+        enqueue(task[:level], task)
     end
 
     # From outermost to innermost levels: the outermost (coarsest) task carries the most work,
