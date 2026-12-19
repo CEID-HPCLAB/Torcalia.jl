@@ -110,6 +110,19 @@ Submits `n` tasks that depend on `f` and returns weak references to their descri
     [WeakRef(g.desc) for g in fs]
 end
 
+"""
+    submit_and_wait_each(n::Int)::Vector{WeakRef}
+
+Submits `n` tasks, waits for them with `wait(tasks)`, and returns weak references to their descriptors.
+"""
+@noinline function submit_and_wait_each(n::Int)::Vector{WeakRef}
+    fs = [Torc.submit(square, k) for k in 1:n]
+    
+    Torc.wait(fs)
+    
+    [WeakRef(f.desc) for f in fs]
+end
+
 const CHILD_REFS = WeakRef[]
 
 """
@@ -273,7 +286,7 @@ run_torcalia_tests("tasks") do
         done = Torc.wait(; return_completed = true)
         
         @test all(f -> f isa Torc.Future, done)
-        @test all(f -> any(d -> d === f, done), vcat(fs, more))
+        @test !any(f -> any(d -> d === f, done), vcat(fs, more))
         @test CB_COUNT[] == 10 && CB_SUM[] == sum((1:10) .^ 2)
     end
 
@@ -374,6 +387,26 @@ run_torcalia_tests("tasks") do
         
         @test length(newer) == 5 && all(h -> any(d -> d === h, newer), hs)
         @test isempty(Torc.wait(; return_completed = true))
+    end
+
+    @testset "memory does not grow with `wait(tasks)` and skeletons" begin
+        # Tasks waited for with `wait(tasks)` are no longer kept alive by their parent once the program drops them
+        refs = submit_and_wait_each(200)
+        
+        GC.gc(true); GC.gc(true)
+        
+        @test count(w -> w.value !== nothing, refs) <= 8
+
+        # Live heap after GC is stable over repeated rounds of `wait(tasks)` and of a skeleton
+        round_wait!() = (Torc.wait([Torc.submit(square, k) for k in 1:4_000]); GC.gc(true); GC.gc(true))
+        round_map!() = (Torc.map(square, 1:4_000; chunksize = 1); GC.gc(true); GC.gc(true))
+
+        for round! in (round_wait!, round_map!)
+            round!(); before = Base.gc_live_bytes()
+            round!(); round!(); round!()
+            
+            @test (Base.gc_live_bytes() - before) / (3 * 4_000) < 100   # bytes per task; it was ~1,500 before the fix
+        end
     end
 
     @testset "memory does not grow with the number of tasks (issue #7)" begin
