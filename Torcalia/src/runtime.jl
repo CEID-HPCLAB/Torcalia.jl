@@ -1131,13 +1131,7 @@ function handle_completed_task(task::Dict{Symbol, Any})
 
             _notify_completion(native_task)
 
-            for task in native_task[:dependent]
-                if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
-                    ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                _send(_ship_task(task, "enqueue"), ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
-                            end
-                end
-            end
+            _release_dependent_tasks(native_task)
         
         else
             _child_completed!(task[:parent], task)
@@ -1150,13 +1144,7 @@ function handle_completed_task(task::Dict{Symbol, Any})
 
             _notify_completion(task)
 
-            for task in task[:dependent]
-                if Threads.atomic_sub!(task[:deps], UInt(1)) == 1
-                    ctx[].rank == task[:node] ? enqueue(task[:level], task) : begin
-                                _send(_ship_task(task, "enqueue"), ctx[].comm; dest = task[:node], tag = TORCALIA_MANAGER_TAG)
-                            end
-                end
-            end
+            _release_dependent_tasks(task)
         end
 
     else
@@ -1284,7 +1272,7 @@ Removes from the local queues the tasks handed to a thief by a single stealing r
 At most `2 * max_tasks` tasks are examined, so that serving a request takes bounded time. A termination sentinel is put back
 and ends the search, since it is meant for a local worker thread.
 """
-function _take_for_thief(max_tasks::Int)::Vector{Dict{Symbol, Any}}
+@noinline function _take_for_thief(max_tasks::Int)::Vector{Dict{Symbol, Any}}
     found = Dict{Symbol, Any}[]
 
     while length(found) < 2 * max_tasks
@@ -1818,6 +1806,14 @@ function _release_dependent_tasks(task::Dict{Symbol, Any})
                         _send(_ship_task(dep_task, "enqueue"), ctx[].comm; dest = dep_task[:node], tag = TORCALIA_MANAGER_TAG)
                     end
         end
+    end
+
+    lock(dependent_tasks_lock)
+    
+    try
+        empty!(task[:dependent]::Vector{Dict{Symbol, Any}})
+    finally
+        unlock(dependent_tasks_lock)
     end
 
     nothing
