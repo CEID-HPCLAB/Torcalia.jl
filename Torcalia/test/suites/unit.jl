@@ -347,4 +347,27 @@ mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
             end
         end
     end
+
+    @testset "pinned task put back while serving a stealing request wakes a worker" begin
+        if length(RT.torcalia_worker_state) >= 2
+            Threads.atomic_xchg!(RT.torcalia_worker_state[2], RT.WORKER_SLEEPING)
+            Threads.atomic_xchg!(RT.torcalia_sleeping, 1)
+
+            task = Dict{Symbol, Any}(:forced_node => true, :priority => Torc.TaskPriority.high, :level => UInt(1))
+            push!(RT.torcalia_priority_queue, task, task[:priority].val)
+
+            try
+                @test RT.dequeue_steal() === RT.NO_TASK
+
+                @test RT.torcalia_worker_state[2][] == RT.WORKER_ACTIVE
+                @test RT.torcalia_sleeping[] == 0
+                @test RT.dequeue() === task
+            finally
+                while RT.dequeue() !== RT.NO_TASK end
+
+                Threads.atomic_xchg!(RT.torcalia_worker_state[2], RT.WORKER_ACTIVE); Threads.atomic_xchg!(RT.torcalia_sleeping, 0)
+                reset(RT.torcalia_worker_event[2])
+            end
+        end
+    end
 end
