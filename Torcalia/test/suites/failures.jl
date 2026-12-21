@@ -56,5 +56,45 @@ end
         @test status == :failed
         @test occursin("manager thread of MPI process 1 failed", output)
         @test occursin("KeyError", output)
+
+    @testset "a failing task aborts the program" begin
+        code = """
+            import Torcalia as Torc
+
+            fail(x) = error("task failed on purpose: \$x")
+
+            Torc.init() do
+                Torc.submit(fail, 7; node = 1, forced_node = true)
+                Torc.wait()
+            end
+        """
+
+        status, output = run_program(code, 2; timeout = 120)
+
+        status == :failed || println(output)
+
+        @test status == :failed
+        @test occursin("a task (function `fail`) failed on MPI process 1", output)
+        @test occursin("task failed on purpose: 7", output)
+    end
+
+    @testset "a failing main function aborts the program" begin
+        code = """
+            import Torcalia as Torc
+
+            Torc.init() do
+                Torc.wait(Torc.submit(sqrt, 4.0))
+                error("main failed on purpose")
+            end
+        """
+
+        status, output = run_program(code, 1; timeout = 120)
+
+        status == :failed || println(output)
+
+        @test status == :failed
+        @test occursin("the main function failed on MPI process 0", output)
+        @test occursin("main failed on purpose", output)
+    end
     end
 end

@@ -650,6 +650,19 @@ function init()
 end
 
 """
+    _run_main(func::Function)
+
+Runs the application's main function `func`, aborting all MPI processes if it throws (see `_task_failed`).
+"""
+function _run_main(func::Function)
+    try
+        func()
+    catch err
+        _task_failed("the main function", err, catch_backtrace())
+    end
+end
+
+"""
     launch(func::Function)
 
 Launches the application's main function `func` (i.e., the top-level task) on the main thread of the 
@@ -660,7 +673,7 @@ function launch(func::Function)
     
     # For the master node (MPI rank 0), roles[1] corresponds to the main thread on the master node (rank 0) 
     # and executes the application's main function `func` (i.e., the top-level task) 
-    roles[1] = () -> (ctx[].rank == 0 ? (func(); _finalize()) : worker(1))
+    roles[1] = () -> (ctx[].rank == 0 ? (_run_main(func); _finalize()) : worker(1))
     
     for i in 2:Int(TORCALIA_NUM_WORKERS[])
         roles[i] = () -> (worker(i))
@@ -1011,7 +1024,11 @@ function work(task::Dict{Symbol, Any})
     # or ArgoDSM arrays to their original shared-array values
     _args, _kwargs = (!isempty(torcalia_shw) || !isempty(torcalia_dsm)) ? (_restore_shm_args(args...; kwargs...)) : (args, NamedTuple(kwargs))
 
-    y = func(_args...;  _kwargs...)
+    y = try
+        func(_args...;  _kwargs...)
+    catch err
+        _task_failed("a task (function `$func`)", err, catch_backtrace())
+    end
 
     task[:out] = y
     
@@ -1333,6 +1350,21 @@ function manager_thread()
     end
 
     notify(manager_thread_lock)
+end
+
+"""
+    _task_failed(what::String, err, bt)
+
+Reports that `what` (a task or the main function) threw `err`, with backtrace `bt`, and aborts all MPI processes.
+"""
+@noinline function _task_failed(what::String, err, bt)
+    @error "Torcalia: $what failed on MPI process $(ctx[].rank); aborting all MPI processes"
+
+    showerror(stderr, err, bt); println(stderr)
+
+    flush(stderr); flush(stdout)
+
+    MPI.Abort(ctx[].comm, 1)
 end
 
 """
