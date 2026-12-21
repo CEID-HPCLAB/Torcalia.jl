@@ -89,6 +89,24 @@ end
         @test occursin("Base functions usable", output)
     end
 
+    @testset "the API reports that the runtime has not been launched" begin
+        code = """
+            import Torcalia
+            try
+                Torcalia.submit(sqrt, 2.0)
+                println("submit returned")
+            catch err
+                println("submit threw: ", sprint(showerror, err))
+            end
+        """
+
+        ok, output = run_julia(VERSION >= v"1.12" ? "1,0" : "1", code)
+
+        occursin("submit threw", output) || println(output)
+
+        @test occursin("the runtime has not been launched", output)
+    end
+
     @testset "default threadpool only" begin
         ok, output = run_julia(VERSION >= v"1.12" ? "1,0" : "1", "import Torcalia; Torcalia.init(() -> nothing)")
         

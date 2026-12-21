@@ -488,8 +488,15 @@ end
 Returns the descriptor of the current task of the calling Julia worker thread.
 """
 @inline function _torcalia_tls_get_curr_task()::Dict{Symbol, Any}
-    torcalia_tls_curr_task[Threads.threadid()][]
+    curr_task = torcalia_tls_curr_task[Threads.threadid()]
+
+    isdefined(curr_task, :x) || _runtime_not_launched()
+
+    curr_task[]
 end
+
+@noinline _runtime_not_launched() = 
+    error("Torcalia: the runtime has not been launched; call `submit`, `wait`, and the skeletons inside the function passed to `Torcalia.init`")
 
 """
     _torcalia_tls_set_curr_task(task::Dict{Symbol, Any})
