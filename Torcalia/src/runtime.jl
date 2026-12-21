@@ -1025,7 +1025,7 @@ function work(task::Dict{Symbol, Any})
     _args, _kwargs = (!isempty(torcalia_shw) || !isempty(torcalia_dsm)) ? (_restore_shm_args(args...; kwargs...)) : (args, NamedTuple(kwargs))
 
     y = try
-        func(_args...;  _kwargs...)
+        Base.invokelatest(func, _args...; _kwargs...)
     catch err
         _task_failed("a task (function `$func`)", err, catch_backtrace())
     end
