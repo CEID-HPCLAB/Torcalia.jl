@@ -65,6 +65,17 @@ run_torcalia_tests("distributed") do
         end
     end
 
+    @testset "closures and anonymous functions on every process" begin
+        offset = 10
+
+        fs = [Torc.submit(x -> x + offset, k; node = k, forced_node = true) for k in 0:np-1]
+        Torc.wait(fs)
+
+        @test [Torc.result(f) for f in fs] == collect(offset:offset+np-1)
+        @test Torc.submit_wait(() -> Torc.node_id(); node = last_node(), forced_node = true) == last_node()
+        @test Torc.map(x -> 2x, 1:2np) == collect(2:2:4np)
+    end
+
     @testset "per-task distribution policies" begin
         @test Torc.submit_wait(whereami; distribution_policy = last_node) == np - 1
         @test all(k -> Torc.submit_wait(whereami; distribution_policy = (pick_node, k)) == k % np, 0:2np)
