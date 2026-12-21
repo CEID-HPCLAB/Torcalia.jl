@@ -25,9 +25,9 @@ import .runtime: add_worker, argo_barrier, argo_init, ctx, filter, finalize, get
                  starmap_async, submit, wait,
                  DistributionPolicy, Future, TaskPriority, TaskPriorityLevel
 
-export add_worker, argo_barrier, argo_init, filter, get, gettime, init, input, kw_input,
-       map, mapReduce, mapPairs, mapPairsReduce, map_async, pdsm_alloc, ready, 
-       reduce, remove_worker, result, scan, set_logger_level,
+export add_worker, argo_barrier, argo_init, gettime, init, input, kw_input,
+       mapReduce, mapPairs, mapPairsReduce, map_async, pdsm_alloc, ready, 
+       remove_worker, result, scan, set_logger_level,
        shw_alloc, spmd, starmap, starmap_async, submit, submit_wait,
        Future, TaskPriority, TaskPriorityLevel
 

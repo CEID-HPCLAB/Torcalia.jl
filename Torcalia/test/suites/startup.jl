@@ -52,10 +52,41 @@ end
     end
 
     @testset "interactive threads are rejected by init" begin
-        ok, output = run_julia("1,1", "import Torcalia; Torcalia.init(() -> nothing)")
-        
-        @test !ok
+        code = """
+            import Torcalia
+            try
+                Torcalia.init(() -> nothing)
+                println("init returned")
+            catch err
+                println("init threw: ", sprint(showerror, err))
+            end
+        """
+
+        ok, output = run_julia("1,1", code)
+
+        occursin("init threw", output) || println(output)
+
+        @test occursin("init threw", output)
         @test occursin("does not support interactive threads", output)
+        @test !occursin("init returned", output)
+    end
+
+    @testset "using Torcalia keeps the functions of Base usable" begin
+        code = """
+            using Torcalia
+            @assert map(x -> x + 1, [1, 2]) == [2, 3]
+            @assert filter(iseven, 1:4) == [2, 4]
+            @assert reduce(+, 1:4) == 10
+            @assert get(Dict(:a => 1), :a, 0) == 1
+            println("Base functions usable")
+        """
+
+        ok, output = run_julia(VERSION >= v"1.12" ? "1,0" : "1", code)
+
+        ok || println(output)
+
+        @test ok
+        @test occursin("Base functions usable", output)
     end
 
     @testset "default threadpool only" begin
