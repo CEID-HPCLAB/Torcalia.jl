@@ -26,13 +26,13 @@ using Test
 const PROJECT = dirname(Base.active_project())
 
 """
-    load_torcalia(threads::String)::Tuple{Bool, String}
+    run_julia(threads::String, code::String)::Tuple{Bool, String}
 
-Loads Torcalia in a new Julia process launched with `--threads=threads`, and returns 
+Runs `code` in a new Julia process launched with `--threads=threads`, and returns 
 whether the process exited successfully together with its combined output.
 """
-function load_torcalia(threads::String)::Tuple{Bool, String}
-    cmd = `$(Base.julia_cmd()) --startup-file=no --project=$PROJECT --threads=$threads -e "import Torcalia"`
+function run_julia(threads::String, code::String)::Tuple{Bool, String}
+    cmd = `$(Base.julia_cmd()) --startup-file=no --project=$PROJECT --threads=$threads -e $code`
     out = IOBuffer()
     
     proc = run(pipeline(ignorestatus(cmd); stdout = out, stderr = out))
@@ -41,15 +41,25 @@ function load_torcalia(threads::String)::Tuple{Bool, String}
 end
 
 @testset "startup checks" begin
-    @testset "interactive threads are rejected" begin
-        ok, output = load_torcalia("1,1")
+    @testset "loading never terminates the Julia session" begin
+        # Since Julia 1.12, a plain `julia` starts with one interactive thread
+        ok, output = run_julia("1,1", "import Torcalia; println(\"still alive\")")
+        
+        ok || println(output)
+        
+        @test ok
+        @test occursin("still alive", output)
+    end
+
+    @testset "interactive threads are rejected by init" begin
+        ok, output = run_julia("1,1", "import Torcalia; Torcalia.init(() -> nothing)")
         
         @test !ok
         @test occursin("does not support interactive threads", output)
     end
 
     @testset "default threadpool only" begin
-        ok, output = load_torcalia(VERSION >= v"1.12" ? "1,0" : "1")
+        ok, output = run_julia(VERSION >= v"1.12" ? "1,0" : "1", "import Torcalia; Torcalia.init(() -> nothing)")
         
         ok || println(output)
         

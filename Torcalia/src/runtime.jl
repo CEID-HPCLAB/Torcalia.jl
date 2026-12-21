@@ -49,6 +49,8 @@ end
 
 const ctx = Ref{MPIContext}()
 
+const TORCALIA_STARTUP_ERROR = Ref{Union{String, Nothing}}(nothing)
+
 # Number of Julia worker threads per MPI process
 const TORCALIA_NUM_WORKERS = Ref{UInt}(0)
 
@@ -170,13 +172,6 @@ function __init__()
  
     @debug "MPI module was successfully imported"
 
-    # Torcalia assigns its roles (main, workers, manager) by thread ID, assuming that all threads belong to the default threadpool
-    # Since Julia 1.12, `--threads=N` also starts one interactive thread by default, which must be disabled (`--threads=N,0`)
-    # MPI is not initialized yet (see `_mpi_init()`), so the error is raised directly
-    if Threads.nthreads(:interactive) > 0
-        error("Torcalia does not support interactive threads: launch Julia with `--threads=N,0` instead of `--threads=N`")
-    end
-    
    # Configure work stealing via the `TORCALIA_STEALING` env variable (default: disabled)
     TORCALIA_STEALING_ENABLED[] = lowercase(Base.get(ENV, "TORCALIA_STEALING", "false")) == "true"
     
@@ -211,6 +206,16 @@ function _mpi_init()
     nthreads = Threads.nthreads()
     
     multiprocess = ctx[].num_procs > 1
+
+    TORCALIA_STARTUP_ERROR[] = if Threads.nthreads(:interactive) > 0
+        # Torcalia assigns its roles (main, workers, manager) by thread ID, assuming that all threads belong to the default threadpool
+        # Since Julia 1.12, `--threads=N` also starts one interactive thread by default, which must be disabled (`--threads=N,0`)
+        "Torcalia does not support interactive threads: launch Julia with `--threads=N,0`"
+    elseif multiprocess && nthreads < 2
+        "Torcalia requires at least 2 threads (1 manager, 1 worker) per MPI process when running with multiple MPI processes"
+    else
+        nothing
+    end
     
     if multiprocess && nthreads < 2 && ctx[].rank == 0
         @error "Torcalia requires at least 2 threads (1 manager, 1 worker) per MPI process when running with multiple MPI processes"
@@ -584,6 +589,11 @@ If launching with multiple MPI processes, the last thread of each MPI process is
 """
 function init()
     _mpi_init()
+
+    if TORCALIA_STARTUP_ERROR[] !== nothing
+        ctx[].rank == 0 && @error TORCALIA_STARTUP_ERROR[]
+        error("Torcalia cannot start with this thread configuration (see the error above)")
+    end
 
     if MPI.Comm_get_parent() != MPI.COMM_NULL
         parent_comm = MPI.Comm_get_parent()
