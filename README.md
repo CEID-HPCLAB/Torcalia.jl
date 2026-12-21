@@ -184,10 +184,7 @@ Overall, `Torcalia` aims to extend Julia's HPC ecosystem by providing a **portab
 ## Installation
 
 > [!IMPORTANT]
-> `Torcalia` has been tested with Julia `version 1.11` and `1.12`. Ensure that one of these versions is installed on your system before proceeding.
-
-> [!NOTE]
-> The latest release of `ConcurrentCollections.jl` (`v0.1.1`) fails to load on Julia `version 1.13` and `1.14` ([JuliaConcurrent/ConcurrentCollections.jl#66](https://github.com/JuliaConcurrent/ConcurrentCollections.jl/issues/66)). A fix has been submitted upstream ([#67](https://github.com/JuliaConcurrent/ConcurrentCollections.jl/pull/67), [#68](https://github.com/JuliaConcurrent/ConcurrentCollections.jl/pull/68)) and is used by the [*`julia-1.13-1.14`*](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/julia-1.13-1.14) branch until a new release is available. To use this branch with Julia `version 1.13` or `1.14`, see [Dependencies](#dependencies).
+> `Torcalia` has been tested with Julia `version 1.11`, `1.12`, and `1.13`, and with the `1.14` pre-release. Ensure that one of these versions is installed on your system before proceeding.
 
 Clone the repository and navigate to the project directory:
 ```bash
@@ -205,13 +202,6 @@ julia> Pkg.add(url = "https://github.com/CEID-HPCLAB/Torcalia.jl", subdir = "Tor
 > `Pkg.add` records the source of the package in the `[sources]` section of your project's `Project.toml`, pinned to the given release (`rev`). The examples, the experiments and the `ArgoDSM` integration require a clone of the repository.
 
 ### Dependencies
-
-On Julia `version 1.13` or `1.14`, first set `julia = "1.13 - 1.14"` in the `[compat]` section of `Torcalia/Project.toml`, then launch the `Julia REPL` from the repository root and add the fixed `ConcurrentCollections.jl` to the `Torcalia` environment:
-```julia
-julia> using Pkg
-julia> Pkg.activate("./Torcalia")
-julia> Pkg.add(url = "https://github.com/Sofosss/ConcurrentCollections.jl", rev = "cae3163fad483e1b180c4172acaa7b2fcde07efa")
-```
 
 To install the dependencies required by `Torcalia`, launch the `Julia REPL` from the repository root and run the following commands: 
 ```julia
