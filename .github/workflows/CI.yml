@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['1.11', '1.12']
+        version: ['1.11', '1.12', '1.13', '~1.14.0-0']
         os: [ubuntu-latest, macos-latest]
     env:
       TORCALIA_TEST_CONFIGS: '1x1,1x2,2x2,2x3,3x2'
