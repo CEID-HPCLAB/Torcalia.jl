@@ -511,6 +511,10 @@ mutable struct Future
     desc::Dict{Symbol,Any}   
 end
 
+struct NoResult end
+
+const NO_RESULT = NoResult()
+
 """
     input(task::Future)
 
@@ -529,8 +533,25 @@ Return the keyword arguments of the task function stored in the descriptor of `t
     result(task::Future)
 
 Return the output of the task function stored in the descriptor of `task`.
+
+If the task has not completed yet, waits for it first, as `wait(task)` does.
 """
-@inline result(task::Future) = task.desc[:out]
+@inline function result(task::Future)
+    out = task.desc[:out]
+    
+    out isa NoResult ? _wait_for_result(task) : out
+end
+
+"""
+    _wait_for_result(task::Future)
+
+Waits for `task` to complete, as `wait(task)` does, and returns the output of its task function.
+"""
+@noinline function _wait_for_result(task::Future)
+    wait(task)
+
+    task.desc[:out]
+end
 
 _not_shipped(name::Symbol) = error("$name: the arguments of a task that may contain other `Future`s are not sent to other MPI processes, " *
                                     "so they are available only on the process that submitted the task")
@@ -830,7 +851,7 @@ function create_task(
     task[:forced_node] = forced_node
     task[:priority] = priority
     task[:submit_t] = time_ns()
-    task[:out] = nothing
+    task[:out] = NO_RESULT
     task[:args] = args
     task[:kwargs] = kwargs
 
@@ -866,7 +887,7 @@ function create_cb_task(
     cb_task[:state] = pending
     cb_task[:forced_node] = true
     cb_task[:priority] = priority
-    cb_task[:out] = nothing
+    cb_task[:out] = NO_RESULT
     cb_task[:args] = ()
     cb_task[:kwargs] = NamedTuple()   
 
@@ -1718,7 +1739,7 @@ function _local_copy!(msg::Dict{Symbol, Any})::Dict{Symbol, Any}
     msg[:completed] = Vector{Dict{Symbol, Any}}()
     msg[:dependent] = Vector{Dict{Symbol, Any}}()
     msg[:state] = pending
-    msg[:out] = nothing
+    msg[:out] = NO_RESULT
 
     msg
 end

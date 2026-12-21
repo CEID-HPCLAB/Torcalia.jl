@@ -874,7 +874,7 @@ Additional routines are provided for engine setup, querying the runtime environm
   result(task::Torcalia.Future)
   ```
   
-  Returns the output of the task function stored in the descriptor of `task`.
+  Returns the output of the task function stored in the descriptor of `task`. If the task has not completed yet, waits for it first, as `wait(task)` does.
 
 - ```julia
   input(task::Torcalia.Future)
