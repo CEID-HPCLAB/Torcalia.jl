@@ -755,7 +755,7 @@ Additional routines are provided for engine setup, querying the runtime environm
   set_logger_level(level::LogLevel)
   ```
 
-  Sets the minimum severity level for the `Torcalia` logger. Supported levels are `Debug`, `Info`, `Warn`, and `Error` (default: `Debug`).
+  Sets the minimum severity level for the `Torcalia` logger. Supported levels are `Debug`, `Info`, `Warn`, and `Error` (default: `Debug`). The level applies only to the messages of `Torcalia`. Messages of the application and of other packages are not affected.
 
 ### Low-level Application Setup
 
