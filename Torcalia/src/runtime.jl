@@ -46,6 +46,8 @@ end
 
 const ctx = Ref{MPIContext}()
 
+const TORCALIA_STARTUP_ERROR = Ref{Union{String, Nothing}}(nothing)
+
 # Number of Julia worker threads per MPI process
 const TORCALIA_NUM_WORKERS = Ref{UInt}(0)
 
@@ -176,15 +178,18 @@ function __init__()
     TORCALIA_DISTRIBUTION_POLICY[] = _parse_policy(Base.get(ENV, "TORCALIA_DISTRIBUTION_POLICY", "ROUND_ROBIN"))
  
     nthreads = Threads.nthreads()
-
-    # Torcalia assigns its roles (main, workers, manager) by thread ID, assuming that all threads belong to the default threadpool
-    # Since Julia 1.12, `--threads=N` also starts one interactive thread by default, which must be disabled (`--threads=N,0`)
-    if Threads.nthreads(:interactive) > 0
-        ctx[].rank == 0 && @error "Torcalia does not support interactive threads: launch Julia with `--threads=N,0` instead of `--threads=N`"
-        MPI.Abort(ctx[].comm, 1)
-    end
     
     multiprocess = ctx[].num_procs > 1
+
+    TORCALIA_STARTUP_ERROR[] = if Threads.nthreads(:interactive) > 0
+        # Torcalia assigns its roles (main, workers, manager) by thread ID, assuming that all threads belong to the default threadpool
+        # Since Julia 1.12, `--threads=N` also starts one interactive thread by default, which must be disabled (`--threads=N,0`)
+        "Torcalia does not support interactive threads: launch Julia with `--threads=N,0`"
+    elseif multiprocess && nthreads < 2
+        "Torcalia requires at least 2 threads (1 manager, 1 worker) per MPI process when running with multiple MPI processes"
+    else
+        nothing
+    end
     
     if multiprocess && nthreads < 2 && ctx[].rank == 0
         @error "Torcalia requires at least 2 threads (1 manager, 1 worker) per MPI process when running with multiple MPI processes"
@@ -560,6 +565,8 @@ Initializes the Torcalia AMT runtime system.
 If launching with multiple MPI processes, the last thread of each MPI process is reserved for the manager thread.
 """
 function init()
+    TORCALIA_STARTUP_ERROR[] === nothing || @error(TORCALIA_STARTUP_ERROR[])
+    
     if MPI.Comm_get_parent() != MPI.COMM_NULL
         parent_comm = MPI.Comm_get_parent()
         
