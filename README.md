@@ -625,6 +625,9 @@ Upon task completion, the result is stored in the corresponding *future* object 
 
 Skeletons are exposed through dedicated functions, while the number of MPI processes can be dynamically adjusted using the `add_worker` and `remove_worker` functions. 
 
+> [!NOTE]
+> The skeletons `map`, `filter`, and `reduce`, as well as `get` for asynchronous skeletons, are not exported, since their names coincide with functions of Julia's `Base` module. Call them with the module prefix, e.g., `Torcalia.map(...)`, or `Torc.map(...)` after `import Torcalia as Torc`.
+
 Additional routines are provided for engine setup, querying the runtime environment, configuring the scheduling policy, and controlling the work-stealing mechanism.  
 
 ### Runtime Engine Setup
