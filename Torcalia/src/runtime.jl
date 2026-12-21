@@ -26,7 +26,9 @@ import .logger:init_logger, set_logger_level
 using MPI
 
 using ThreadPinning
-using ConcurrentCollections
+
+include("vendor/msqueue.jl")
+
 using DataStructures
 
 using Logging

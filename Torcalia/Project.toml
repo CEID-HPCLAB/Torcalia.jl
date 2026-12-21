@@ -4,7 +4,6 @@ version = "0.2.0"
 authors = ["Argiris Sofotasios <a.sofotasios@ceid.upatras.gr>", "Dimitris Metaxakis", "Chrysostomos Stylios", "Panagiotis Hadjidoukas"]
 
 [deps]
-ConcurrentCollections = "5060bff5-0b44-40c5-b522-fcd3ca5cecdd"
 Crayons = "a8cc5b0e-0ffa-5ad4-8c14-923d3ee1735f"
 DataStructures = "864edb3b-99cc-5e75-8d2d-829cb0a9cfe8"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
@@ -17,7 +16,6 @@ ThreadPinning = "811555cd-349b-4f26-b7bc-1f208b848042"
 
 [compat]
 Aqua = "0.8"
-ConcurrentCollections = "0.1.1"
 Crayons = "4.2.0"
 DataStructures = "0.19.6"
 Dates = "1"
