@@ -29,7 +29,9 @@ using .ArgoDSMBindings
 using MPI
 
 using ThreadPinning
-using ConcurrentCollections
+
+include("vendor/msqueue.jl")
+
 using DataStructures
 
 using Logging
