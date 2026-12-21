@@ -176,6 +176,17 @@ run_torcalia_tests("tasks") do
         @test Torc.submit_wait(kw_sum, 1, 2; c = 3, d = 4) == 10
     end
 
+    @testset "result of a task that has not completed" begin
+        f = Torc.submit(() -> (sleep(0.3); 42); node = 0, forced_node = true)
+
+        @test f.desc[:out] isa Torc.runtime.NoResult
+        @test Torc.result(f) == 42
+
+        g = Torc.submit(() -> nothing; node = 0, forced_node = true)
+
+        @test Torc.result(g) === nothing
+    end
+
     @testset "wait() for all child tasks" begin
         fs = [Torc.submit(square, i) for i in 1:20]
         
