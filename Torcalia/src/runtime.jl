@@ -618,12 +618,12 @@ function init()
     if ctx[].rank == 0
         provided = MPI.Query_thread()
         
-        @warn "MPI.Query_thread returns $(parse(Int, match(r"\d+", string(provided)).match))"
+        @debug "MPI.Query_thread returns $(parse(Int, match(r"\d+", string(provided)).match))"
 
         if provided < MPI.THREAD_MULTIPLE
             @warn "Warning: MPI.Query_thread returns $provided < $(MPI.THREAD_MULTIPLE)"
         else
-            @warn "Info: MPI.Query_thread returns MPI.THREAD_MULTIPLE"
+            @debug "Info: MPI.Query_thread returns MPI.THREAD_MULTIPLE"
         end
 
         # Task descriptor for the main (i.e., top-level) task (serves as the primary application task)
@@ -3290,7 +3290,7 @@ function remove_worker(; node_id::Int)
   
     wait(tasks)
     
-    @warn "MPI node $node_id shut down successfully"
+    @info "MPI node $node_id shut down successfully"
     
     nothing
 end

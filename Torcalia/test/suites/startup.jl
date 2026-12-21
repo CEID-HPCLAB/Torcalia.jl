@@ -107,6 +107,16 @@ end
         @test occursin("the runtime has not been launched", output)
     end
 
+    @testset "loading Torcalia keeps the logging of the application" begin
+        ok, output = run_julia(VERSION >= v"1.12" ? "1,0" : "1", "import Torcalia; @info \"application message\" value = 42")
+
+        ok || println(output)
+
+        @test ok
+        @test occursin("application message", output)
+        @test occursin("value = 42", output)
+    end
+
     @testset "default threadpool only" begin
         ok, output = run_julia(VERSION >= v"1.12" ? "1,0" : "1", "import Torcalia; Torcalia.init(() -> nothing)")
         

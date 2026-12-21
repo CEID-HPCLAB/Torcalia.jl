@@ -295,10 +295,10 @@ mutable struct ListNode; next::Union{ListNode, Nothing}; v::Float64; end
 
     @testset "logger" begin
         Torc.set_logger_level(Logging.Warn)
-        @test current_logger().min_level == Logging.Warn
+        @test RT.logger.TORC_LOGGER[].min_level == Logging.Warn
         
         Torc.set_logger_level(Logging.Debug)
-        @test current_logger().min_level == Logging.Debug
+        @test RT.logger.TORC_LOGGER[].min_level == Logging.Debug
     end
 
     @testset "invalid node in submit" begin
