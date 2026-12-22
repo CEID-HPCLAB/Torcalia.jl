@@ -217,11 +217,6 @@ function _mpi_init()
         nothing
     end
     
-    if multiprocess && nthreads < 2 && ctx[].rank == 0
-        @error "Torcalia requires at least 2 threads (1 manager, 1 worker) per MPI process when running with multiple MPI processes"
-        MPI.Abort(ctx[].comm, 1)
-    end
-    
     # If running with multiple MPI processes, reserve one thread for the manager and the rest for workers 
     # Otherwise, all threads are used as workers (signle-node mode)
     num_workers = multiprocess ? (nthreads - 1) : nthreads

@@ -12,13 +12,13 @@ const PROJECT = dirname(Base.active_project())
 const THREADS = VERSION >= v"1.12" ? "2,0" : "2"
 
 """
-    run_program(code::String, nprocs::Int; timeout::Real = 300)::Tuple{Symbol, String}
+    run_program(code::String, nprocs::Int; timeout::Real = 300, threads::String = THREADS)::Tuple{Symbol, String}
 
-Runs `code` with `nprocs` MPI processes and returns `(:failed, output)` or `(:passed, output)`
+Runs `code` with `nprocs` MPI processes, each with `threads` threads, and returns `(:failed, output)` or `(:passed, output)`
 if the program exited, or `(:timed_out, output)` if it was still running after `timeout` seconds.
 """
-function run_program(code::String, nprocs::Int; timeout::Real = 300)::Tuple{Symbol, String}
-    julia = `$(Base.julia_cmd()) --startup-file=no --project=$PROJECT --threads=$THREADS -e $code`
+function run_program(code::String, nprocs::Int; timeout::Real = 300, threads::String = THREADS)::Tuple{Symbol, String}
+    julia = `$(Base.julia_cmd()) --startup-file=no --project=$PROJECT --threads=$threads -e $code` 
     out = Base.BufferStream()
     
     proc = run(pipeline(ignorestatus(`$(MPI.mpiexec()) -n $nprocs $julia`); stdout = out, stderr = out); wait = false)
@@ -56,6 +56,7 @@ end
         @test status == :failed
         @test occursin("manager thread of MPI process 1 failed", output)
         @test occursin("KeyError", output)
+    end
 
     @testset "a failing task aborts the program" begin
         code = """
@@ -89,12 +90,28 @@ end
         """
 
         status, output = run_program(code, 1; timeout = 120)
-
         status == :failed || println(output)
 
         @test status == :failed
         @test occursin("the main function failed on MPI process 0", output)
         @test occursin("main failed on purpose", output)
     end
+
+    @testset "too few threads per MPI process are reported by init" begin
+        code = """
+            import Torcalia as Torc
+
+            println("Torcalia loaded")
+
+            Torc.init(() -> nothing)
+        """
+
+        status, output = run_program(code, 2; timeout = 120, threads = VERSION >= v"1.12" ? "1,0" : "1")
+
+        status == :failed || println(output)
+
+        @test status == :failed
+        @test count("Torcalia loaded", output) == 2
+        @test occursin("requires at least 2 threads", output)
     end
 end
