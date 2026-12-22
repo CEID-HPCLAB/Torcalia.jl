@@ -488,7 +488,12 @@ end
 Returns the descriptor of the current task of the calling Julia worker thread.
 """
 @inline function _torcalia_tls_get_curr_task()::Dict{Symbol, Any}
-    curr_task = torcalia_tls_curr_task[Threads.threadid()]
+    tid = Threads.threadid()
+
+    # Before the runtime is launched for the first time, the per-thread slots do not exist yet (they are created by `_mpi_init`)
+    checkbounds(Bool, torcalia_tls_curr_task, tid) || _runtime_not_launched()
+
+    curr_task = torcalia_tls_curr_task[tid]
 
     isdefined(curr_task, :x) || _runtime_not_launched()
 
