@@ -1,0 +1,9 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Torcalia = "16cf1e7d-f62f-4567-909e-e9838ca534eb"
+
+[sources]
+Torcalia = {path = "../Torcalia"}
+
+[compat]
+Documenter = "1"
