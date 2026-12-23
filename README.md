@@ -1,11 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)"
-      srcset="https://ghrb.waren.build/render/banner?header=%21%5Bicon+src%3D%22https%3A%2F%2Fraw.githubusercontent.com%2FCEID-HPCLAB%2FTorcalia.jl%2Fmain%2Fdocs%2FLogo_dark.png%22+w%3D%22130%25%22%5D+Torcalia.jl&bg=161B22-21262D&color=E6EDF3&headerfont=Fraunces">
-    <source media="(prefers-color-scheme: light)"
-      srcset="https://ghrb.waren.build/render/banner?header=%21%5Bicon+src%3D%22https%3A%2F%2Fraw.githubusercontent.com%2FCEID-HPCLAB%2FTorcalia.jl%2Fmain%2Fdocs%2FLogo_light.png%22+w%3D%22130%25%22%5D+Torcalia.jl&bg=FFF9F7-FFF0EA&color=1F2328&headerfont=Fraunces">
-    <img alt="Torcalia.jl" width="100%"
-      src="https://ghrb.waren.build/render/banner?header=%21%5Bicon+src%3D%22https%3A%2F%2Fraw.githubusercontent.com%2FCEID-HPCLAB%2FTorcalia.jl%2Fmain%2Fdocs%2FLogo_light.png%22+w%3D%22130%25%22%5D+Torcalia.jl&bg=FFF9F7-FFF0EA&color=1F2328&headerfont=Fraunces">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/Banner_dark.gif">
+    <source media="(prefers-color-scheme: light)" srcset="docs/Banner_light.gif">
+    <img alt="Torcalia.jl" width="100%" src="docs/Banner_light.gif">
   </picture>
 </p>
 
@@ -16,6 +13,7 @@
 [![ArgoDSM](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml/badge.svg?branch=ArgoDSM)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml)
 [![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)<br>
+[![Docs](https://img.shields.io/badge/docs-dev-D9532B.svg)](https://ceid-hpclab.github.io/Torcalia.jl/dev/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.24469593.svg)](https://doi.org/10.5281/zenodo.24469593)
 [![Release](https://img.shields.io/github/v/release/CEID-HPCLAB/Torcalia.jl?color=orange)](https://github.com/CEID-HPCLAB/Torcalia.jl/releases/latest)
