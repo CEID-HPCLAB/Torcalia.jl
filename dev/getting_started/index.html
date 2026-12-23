@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Getting Started · Torcalia.jl</title><meta name="title" content="Getting Started · Torcalia.jl"/><meta property="og:title" content="Getting Started · Torcalia.jl"/><meta property="twitter:title" content="Getting Started · Torcalia.jl"/><meta name="description" content="Documentation for Torcalia.jl."/><meta property="og:description" content="Documentation for Torcalia.jl."/><meta property="twitter:description" content="Documentation for Torcalia.jl."/><meta property="og:url" content="https://ceid-hpclab.github.io/Torcalia.jl/getting_started/"/><meta property="twitter:url" content="https://ceid-hpclab.github.io/Torcalia.jl/getting_started/"/><link rel="canonical" href="https://ceid-hpclab.github.io/Torcalia.jl/getting_started/"/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script><link href="../assets/torcalia.css" rel="stylesheet" type="text/css"/></head><body><div id="documenter"><nav class="docs-sidebar"><a class="docs-logo" href="../"><img class="docs-light-only" src="../assets/logo.png" alt="Torcalia.jl logo"/><img class="docs-dark-only" src="../assets/logo-dark.png" alt="Torcalia.jl logo"/></a><div class="docs-package-name"><span class="docs-autofit"><a href="../">Torcalia.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Home</a></li><li class="is-active"><a class="tocitem" href>Getting Started</a><ul class="internal"><li><a class="tocitem" href="#Installation"><span>Installation</span></a></li><li><a class="tocitem" href="#Quick-Start"><span>Quick Start</span></a></li><li><a class="tocitem" href="#Master-Worker-Example"><span>Master-Worker Example</span></a></li></ul></li><li><a class="tocitem" href="../architecture/">Software Architecture</a></li><li><a class="tocitem" href="../api/">API</a></li><li><a class="tocitem" href="../examples/">Examples</a></li><li><a class="tocitem" href="../argodsm/">ArgoDSM</a></li><li><a class="tocitem" href="../testing/">Testing</a></li><li><a class="tocitem" href="../citation/">Citation</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Getting Started</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Getting Started</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/docs/src/getting_started.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Getting-Started"><a class="docs-heading-anchor" href="#Getting-Started">Getting Started</a><a id="Getting-Started-1"></a><a class="docs-heading-anchor-permalink" href="#Getting-Started" title="Permalink"></a></h1><h2 id="Installation"><a class="docs-heading-anchor" href="#Installation">Installation</a><a id="Installation-1"></a><a class="docs-heading-anchor-permalink" href="#Installation" title="Permalink"></a></h2><div class="admonition is-info" id="Important-b437c8a0bff050b"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-b437c8a0bff050b" title="Permalink"></a></header><div class="admonition-body"><p><code>Torcalia</code> has been tested with Julia <code>version 1.11</code>, <code>1.12</code>, and <code>1.13</code>, and with the <code>1.14</code> pre-release. Ensure that one of these versions is installed on your system before proceeding.</p></div></div><p>Clone the repository and navigate to the project directory:</p><pre><code class="language-bash hljs">git clone https://github.com/CEID-HPCLAB/Torcalia.jl.git
+cd Torcalia.jl</code></pre><p>Alternatively, to use <code>Torcalia</code> in your own Julia project without cloning the repository, add it directly from GitHub:</p><pre><code class="language-julia hljs">julia&gt; using Pkg
+julia&gt; Pkg.add(url = &quot;https://github.com/CEID-HPCLAB/Torcalia.jl&quot;, subdir = &quot;Torcalia&quot;, rev = &quot;v0.3.0&quot;)</code></pre><div class="admonition is-info" id="Note-f782249d4af8486c"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-f782249d4af8486c" title="Permalink"></a></header><div class="admonition-body"><p><code>Pkg.add</code> records the source of the package in the <code>[sources]</code> section of your project&#39;s <code>Project.toml</code>, pinned to the given release (<code>rev</code>). The examples, the experiments and the <code>ArgoDSM</code> integration require a clone of the repository.</p></div></div><h3 id="Dependencies"><a class="docs-heading-anchor" href="#Dependencies">Dependencies</a><a id="Dependencies-1"></a><a class="docs-heading-anchor-permalink" href="#Dependencies" title="Permalink"></a></h3><p>To install the dependencies required by <code>Torcalia</code>, launch the <code>Julia REPL</code> from the repository root and run the following commands:</p><pre><code class="language-julia hljs">julia&gt; using Pkg
+julia&gt; Pkg.activate(&quot;./Torcalia&quot;)
+julia&gt; Pkg.instantiate()</code></pre><div class="admonition is-warning" id="Warning-58b16fe3f403cb60"><header class="admonition-header">Warning<a class="admonition-anchor" href="#Warning-58b16fe3f403cb60" title="Permalink"></a></header><div class="admonition-body"><p>By default, <a href="https://github.com/JuliaParallel/MPI.jl">MPI.jl</a> uses <code>MPICH_jll</code> on non-Windows platforms and <code>MicrosoftMPI_jll</code> on Windows. No separate MPI installation is required. To use a different MPI implementation, configure the desired backend using <a href="https://juliaparallel.org/MPI.jl/stable/reference/mpipreferences/">MPIPreferences.jl</a>. For details, see the <a href="https://juliaparallel.org/MPI.jl/stable/configuration/">MPI.jl configuration guide</a>.</p></div></div><p>To make <code>Torcalia</code> available in your Julia environment, activate the environment and add the local package:</p><pre><code class="language-julia hljs">julia&gt; using Pkg
+julia&gt; Pkg.activate(&quot;.&quot;) # Assumes the Julia environment is located at the repository root
+julia&gt; Pkg.develop(path = &quot;./Torcalia&quot;)</code></pre><div class="admonition is-success" id="Tip-a0858f7aada011c9"><header class="admonition-header">Tip<a class="admonition-anchor" href="#Tip-a0858f7aada011c9" title="Permalink"></a></header><div class="admonition-body"><p>To verify that <code>Torcalia</code> package has been added successfully to the active Julia environment, run <code>using Torcalia</code> in the <code>Julia REPL</code>.</p></div></div><p>We recommend launching <code>Torcalia</code>-based applications with the <code>mpiexecjl</code> wrapper. To use it, also install <a href="https://github.com/JuliaParallel/MPI.jl">MPI.jl</a> in the active environment by running:</p><pre><code class="language-julia hljs">julia&gt; Pkg.add(&quot;MPI&quot;)</code></pre><div class="admonition is-info" id="Important-64abdc4c65333118"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-64abdc4c65333118" title="Permalink"></a></header><div class="admonition-body"><p><code>mpiexecjl</code> is a project-aware MPI launcher provided by <a href="https://github.com/JuliaParallel/MPI.jl">MPI.jl</a>. Since different Julia projects can be configured to use different MPI implementations, selecting the appropriate <code>mpiexec</code> executable can otherwise be cumbersome. The <code>mpiexecjl</code> wrapper addresses this by selecting the launcher associated with the specified Julia project through the <code>--project</code> option. To use it, run <code>MPI.install_mpiexecjl</code> in the <code>Julia REPL</code> after loading MPI, and add the installation directory (by default, <code>~/.julia/bin</code>) to your <code>PATH</code>. For further details, see the <a href="https://juliaparallel.org/MPI.jl/stable/usage/#Julia-wrapper-for-mpiexec">MPI.jl documentation</a>.</p></div></div><h2 id="Quick-Start"><a class="docs-heading-anchor" href="#Quick-Start">Quick Start</a><a id="Quick-Start-1"></a><a class="docs-heading-anchor-permalink" href="#Quick-Start" title="Permalink"></a></h2><p>Once installed, <code>Torcalia</code> can be loaded in the project environment using the following command:</p><pre><code class="language-julia hljs">using Torcalia</code></pre><p>To verify the installation and configuration of <code>Torcalia</code> and demonstrate how its API supports task submission and synchronization, run the following example:</p><pre><code class="language-julia hljs">using Torcalia
+
+double(x::Int)::Int = 2 * x
+
+square(x::Torcalia.Future)::Int = Torcalia.result(x)^2
+
+function add(x::Torcalia.Future, y::Torcalia.Future, z::Torcalia.Future)::Int
+  Torcalia.result(x) + Torcalia.result(y) + Torcalia.result(z)
+end
+
+&quot;&quot;&quot;
+Task dependency DAG:
+
+  taskA ──────┬──────────────┐
+              │              │
+              ▼              │
+            taskB ───────────┤
+                             │
+  taskC ─────────────────────▼
+                           taskD
+&quot;&quot;&quot;
+
+function main()
+  init_value = 5
+
+  taskA = Torcalia.submit(double, init_value) # Computes 2 * 5 = 10
+
+  # taskB depends on taskA and executes after taskA completes
+  taskB = Torcalia.submit(square, taskA) # Computes 10² = 100
+
+  taskC = Torcalia.submit(double, init_value - 3) # Computes (5 - 3) * 2 = 4
+
+  # taskD depends on taskA, taskB, and taskC
+  taskD = Torcalia.submit(add, taskA, taskB, taskC) # Computes 10 + 100 + 4 = 114
+
+  # Wait for taskD to complete
+  Torcalia.wait(taskD)
+
+  @assert Torcalia.result(taskD) == 114
+end
+
+Torcalia.init(main)</code></pre><p>The example can be executed using the following command:</p><pre><code class="language-bash hljs">mpiexecjl -n &lt;num_MPI_processes&gt; julia --project=&lt;path_to_environment&gt; --threads &lt;num_threads_per_process&gt;,0 &lt;path_to_file.jl&gt;</code></pre><div class="admonition is-success" id="Tip-f7eb4fc35e5cce92"><header class="admonition-header">Tip<a class="admonition-anchor" href="#Tip-f7eb4fc35e5cce92" title="Permalink"></a></header><div class="admonition-body"><p>Replace the placeholders with the desired number of MPI processes, the path to the Julia environment, the number of Julia threads per process, and the path to the script. For Julia versions earlier than <code>1.12</code>, omit <code>,0</code> from the <code>--threads</code> argument.</p></div></div><div class="admonition is-warning" id="Warning-32040bd3a4d2d6ee"><header class="admonition-header">Warning<a class="admonition-anchor" href="#Warning-32040bd3a4d2d6ee" title="Permalink"></a></header><div class="admonition-body"><p>When launching <code>Torcalia</code> with multiple MPI processes, one thread in each process is dedicated to handling task coordination and does not execute tasks (see <a href="../architecture/">Software Architecture</a>). Therefore, each process must be configured with at least <strong>two</strong> threads whenever <code>MPI.NUM_PROCS &gt; 1</code>. You can set the number of threads per process using the <code>-t/--threads</code> command-line option or the <code>JULIA_NUM_THREADS</code> environment variable.</p></div></div><h2 id="Master-Worker-Example"><a class="docs-heading-anchor" href="#Master-Worker-Example">Master-Worker Example</a><a id="Master-Worker-Example-1"></a><a class="docs-heading-anchor-permalink" href="#Master-Worker-Example" title="Permalink"></a></h2><p>Using the <a href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/examples/master_worker.jl"><code>master_worker.jl</code></a> example, we demonstrate the fundamental <em>master-worker</em> paradigm in <code>Torcalia</code> with varying numbers of MPI processes and Julia threads per process.</p><p>The task function <code>work</code> takes an input value <code>x</code>, sleeps for one second, computes its square, and returns the result. The main application task, which runs on the main thread of the master process, spawns <code>ntasks</code> tasks. By default, these tasks are distributed among the available workers in a <em>round-robin</em> fashion (see <a href="../examples/#Task-Scheduling-Policies">Scheduling Policies</a>). The main task then calls <code>wait</code> to block until all spawned tasks have completed. While waiting, the master&#39;s main thread actively participates in executing tasks rather than remaining idle. Finally, it prints the results and reports the elapsed execution time.</p><pre><code class="language-julia hljs">using Torcalia
+
+function work(x::Int)::Int
+  sleep(1)
+
+  y = x^2
+
+  println(&quot;Work: input = $x, output = $y on worker thread $(Torcalia.worker_local_id()) \
+          of node $(Torcalia.node_id()).&quot;)
+  y
+end
+
+function main()
+  ntasks = 8
+
+  inputs = 1:ntasks
+
+  t0 = Torcalia.gettime()
+
+  tasks = [Torcalia.submit(work, x) for x in inputs]
+  Torcalia.wait(tasks)
+
+  elapsed = Torcalia.gettime() - t0
+
+  for (i, task) in enumerate(tasks)
+      y = Torcalia.result(task)
+      println(&quot;Task $i: $(inputs[i])² = $y.&quot;)
+  end
+
+  println(&quot;Total elapsed time: $(round(elapsed, digits = 3)) seconds.&quot;)
+end
+
+Torcalia.init(main)</code></pre><div class="admonition is-info" id="Note-2c4f975c370875f4"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-2c4f975c370875f4" title="Permalink"></a></header><div class="admonition-body"><p>Calling <code>Torcalia.init(main)</code> initializes the tasking library and runs the primary application task (<code>main</code>) on the main thread of the master process (<code>MPI rank 0</code>).</p></div></div><h3 id="An-MPI-process-with-a-worker-thread"><a class="docs-heading-anchor" href="#An-MPI-process-with-a-worker-thread">An MPI process with a worker thread</a><a id="An-MPI-process-with-a-worker-thread-1"></a><a class="docs-heading-anchor-permalink" href="#An-MPI-process-with-a-worker-thread" title="Permalink"></a></h3><p>This execution mode is similar to sequential execution, except that task functions are submitted for asynchronous (<em>deferred</em>) execution. No MPI communication is involved, as tasks are enqueued directly in the local task queue. When <code>wait</code> is called, the main task (<code>main</code>) suspends, and the worker thread starts executing the child tasks. Once all child tasks have completed, the main task resumes and prints the results.</p><pre><code class="language-console hljs">$ mpiexecjl -np 1 julia --project=&lt;path/to/julia/environment&gt; --threads 1,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Work: input = 1, output = 1 on worker thread 1 of node 0.
+Work: input = 2, output = 4 on worker thread 1 of node 0.
+Work: input = 3, output = 9 on worker thread 1 of node 0.
+Work: input = 4, output = 16 on worker thread 1 of node 0.
+Work: input = 5, output = 25 on worker thread 1 of node 0.
+Work: input = 6, output = 36 on worker thread 1 of node 0.
+Work: input = 7, output = 49 on worker thread 1 of node 0.
+Work: input = 8, output = 64 on worker thread 1 of node 0.
+Task 1: 1² = 1.
+Task 2: 2² = 4.
+Task 3: 3² = 9.
+Task 4: 4² = 16.
+Task 5: 5² = 25.
+Task 6: 6² = 36.
+Task 7: 7² = 49.
+Task 8: 8² = 64.
+Total elapsed time: 8.41 seconds.
+Torcalia [node 0]: created = 8, executed = 8, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [tasks]: average pending time = 3.601s, average execution time = 1.003s</code></pre><h3 id="An-MPI-process-with-two-worker-threads"><a class="docs-heading-anchor" href="#An-MPI-process-with-two-worker-threads">An MPI process with two worker threads</a><a id="An-MPI-process-with-two-worker-threads-1"></a><a class="docs-heading-anchor-permalink" href="#An-MPI-process-with-two-worker-threads" title="Permalink"></a></h3><p>The MPI process is launched with two threads. As in the previous configuration, no MPI communication takes place, and submitted tasks are enqueued in the local task queue. When <code>wait</code> is called, the main thread also participates in task execution alongside the second thread, allowing both threads to execute tasks concurrently. Given the uniform task granularity, this configuration achieves an approximately 2× speedup over sequential execution.</p><pre><code class="language-console hljs">$ mpiexecjl -np 1 julia --project=&lt;path/to/julia/environment&gt; --threads 2,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Work: input = 1, output = 1 on worker thread 2 of node 0.
+Work: input = 2, output = 4 on worker thread 1 of node 0.
+Work: input = 4, output = 16 on worker thread 1 of node 0.
+Work: input = 3, output = 9 on worker thread 2 of node 0.
+Work: input = 6, output = 36 on worker thread 2 of node 0.
+Work: input = 5, output = 25 on worker thread 1 of node 0.
+Work: input = 8, output = 64 on worker thread 1 of node 0.
+Work: input = 7, output = 49 on worker thread 2 of node 0.
+Task 1: 1² = 1.
+Task 2: 2² = 4.
+Task 3: 3² = 9.
+Task 4: 4² = 16.
+Task 5: 5² = 25.
+Task 6: 6² = 36.
+Task 7: 7² = 49.
+Task 8: 8² = 64.
+Total elapsed time: 4.434 seconds.
+Torcalia [node 0]: created = 8, executed = 8, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [tasks]: average pending time = 1.587s, average execution time = 1.007s</code></pre><h3 id="Two-MPI-processes-with-one-worker-thread"><a class="docs-heading-anchor" href="#Two-MPI-processes-with-one-worker-thread">Two MPI processes with one worker thread</a><a id="Two-MPI-processes-with-one-worker-thread-1"></a><a class="docs-heading-anchor-permalink" href="#Two-MPI-processes-with-one-worker-thread" title="Permalink"></a></h3><p>Two MPI processes are launched, each configured with one worker thread and one manager thread (hence <code>--threads 2,0</code>). The primary task runs on the main thread of the master process (<code>MPI rank 0</code>) and spawns eight tasks. By default, the tasks are assigned to the worker threads according to a round-robin scheduling policy. Consequently, tasks 1, 3, 5, and 7 are assigned to the worker thread on MPI rank 0, while tasks 2, 4, 6, and 8 are assigned to the worker thread on MPI rank 1.</p><div class="admonition is-info" id="Note-dcd74643aaec8d30"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-dcd74643aaec8d30" title="Permalink"></a></header><div class="admonition-body"><p>Compared with the previous configuration, in which two worker threads execute tasks within a single MPI process, this configuration results in a slightly longer elapsed time, despite using the same number of worker threads. This difference arises from the communication overhead associated with running two separate MPI processes. In the previous configuration, both worker threads reside within the same process, eliminating the need for inter-process MPI communication.</p></div></div><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 2,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Work: input = 1, output = 1 on worker thread 1 of node 0.
+Work: input = 2, output = 4 on worker thread 1 of node 1.
+Work: input = 3, output = 9 on worker thread 1 of node 0.
+Work: input = 4, output = 16 on worker thread 1 of node 1.
+Work: input = 5, output = 25 on worker thread 1 of node 0.
+Work: input = 6, output = 36 on worker thread 1 of node 1.
+Work: input = 7, output = 49 on worker thread 1 of node 0.
+Work: input = 8, output = 64 on worker thread 1 of node 1.
+Task 1: 1² = 1.
+Task 2: 2² = 4.
+Task 3: 3² = 9.
+Task 4: 4² = 16.
+Task 5: 5² = 25.
+Task 6: 6² = 36.
+Task 7: 7² = 49.
+Task 8: 8² = 64.
+Total elapsed time: 4.503 seconds.
+Torcalia [node 0]: created = 8, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 1.643s, average execution time = 1.003s</code></pre><h3 id="Two-MPI-processes-with-two-worker-threads-each-(MPIX-model)"><a class="docs-heading-anchor" href="#Two-MPI-processes-with-two-worker-threads-each-(MPIX-model)">Two MPI processes with two worker threads each (MPI+X model)</a><a id="Two-MPI-processes-with-two-worker-threads-each-(MPIX-model)-1"></a><a class="docs-heading-anchor-permalink" href="#Two-MPI-processes-with-two-worker-threads-each-(MPIX-model)" title="Permalink"></a></h3><p>Two MPI processes are launched, each with two worker threads. Worker threads 1 and 2 belong to <code>MPI rank 0</code>, while worker threads 3 and 4 belong to <code>MPI rank 1</code>. Under the round-robin scheduling policy, the first four tasks are assigned to the workers on <code>MPI rank 0</code>, and the remaining four to the workers on <code>MPI rank 1</code>. Given the uniform task granularity, this configuration results in an approximately 4× speedup over sequential execution.</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Work: input = 1, output = 1 on worker thread 2 of node 0.
+Work: input = 2, output = 4 on worker thread 1 of node 0.
+Work: input = 4, output = 16 on worker thread 2 of node 1.
+Work: input = 3, output = 9 on worker thread 1 of node 1.
+Work: input = 5, output = 25 on worker thread 2 of node 0.
+Work: input = 6, output = 36 on worker thread 1 of node 0.
+Work: input = 7, output = 49 on worker thread 1 of node 1.
+Work: input = 8, output = 64 on worker thread 2 of node 1.
+Task 1: 1² = 1.
+Task 2: 2² = 4.
+Task 3: 3² = 9.
+Task 4: 4² = 16.
+Task 5: 5² = 25.
+Task 6: 6² = 36.
+Task 7: 7² = 49.
+Task 8: 8² = 64.
+Total elapsed time: 2.527 seconds.
+Torcalia [node 0]: created = 8, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../">« Home</a><a class="docs-footer-nextpage" href="../architecture/">Software Architecture »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 23 December 2026 14:10">Wednesday 23 December 2026</span>. Using Julia version 1.12.7.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
