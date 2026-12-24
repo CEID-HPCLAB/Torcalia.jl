@@ -2,59 +2,25 @@
 
 ## Scheduling Policies
 
-```julia
-set_scheduling_policy(policy::Symbol, weights::Union{Vector{Int}, Nothing} = nothing)
+```@docs
+Torcalia.set_scheduling_policy
 ```
-
-Sets the task scheduling policy used by the `Torcalia` runtime.
-
-The `policy` argument specifies the scheduling policy and must be one of the following `Symbols`:
-
-- `:ROUND_ROBIN`: Distributes tasks across MPI processes in a round-robin (cyclic) fashion.
-
-- `:WRR`: Distributes tasks according to the specified `weights`, with one weight per MPI process.
-
-- `:LOCAL`: Assigns each task to the MPI process that submitted it.
-
-- `:RANDOM`: Assigns each task to a randomly selected MPI process.
-
-The `weights` argument is used only when `policy` is `:WRR`. It must be a vector of integers, with each element specifying the relative computational capacity of the corresponding MPI node. These weights determine the proportion of tasks assigned to each node.
-
-For example, given four MPI nodes and weights `[1, 1, 2, 3]`, tasks are distributed according to a `1:1:2:3` ratio. Thus, nodes `0` and `1` receive an equal share of tasks, node `2` receives twice as many tasks as either node `0` or node `1`, and node `3` receives three times as many tasks, assuming a sufficiently large number of tasks (see [Task Scheduling Policies](#Task-Scheduling-Policies)).
-
-For all other policies, `weights` is ignored.
-
-!!! tip
-    Standard *round-robin* scheduling is a special case of `WRR` in which all MPI nodes are assigned an equal weight of `1`.
 
 !!! note
     For a detailed overview of the scheduling policies supported by `Torcalia`, including how to configure them using `Torcalia.set_scheduling_policy`, see [this example](https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/examples/scheduling-policies/set_policy.jl).
 
-```julia
-get_scheduling_policy()::Torcalia.DistributionPolicy
+```@docs
+Torcalia.get_scheduling_policy
+Torcalia.DistributionPolicy
 ```
-
-Returns the task scheduling policy used by the `Torcalia` runtime environment.
 
 ## Work-Stealing Control
 
-```julia
-enable_stealing()
+```@docs
+Torcalia.enable_stealing
+Torcalia.disable_stealing
+Torcalia.is_stealing_enabled
 ```
-
-Activates the inter-node work stealing mechanism.
-
-```julia
-disable_stealing()
-```
-
-Deactivates the inter-node work stealing mechanism.
-
-```julia
-is_stealing_enabled()::Bool
-```
-
-Returns `true` if the inter-node work stealing mechanism is enabled, and `false` otherwise.
 
 !!! warning
     Work stealing is disabled by default. Call `Torcalia.enable_stealing` to activate the work-stealing mechanism.

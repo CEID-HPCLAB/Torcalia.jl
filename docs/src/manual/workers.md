@@ -1,28 +1,9 @@
 # Dynamic Worker Management
 
-```julia
-add_worker(; num_procs::Int = 1, weights::Union{Vector{Int}, Nothing} = nothing)
+```@docs
+Torcalia.add_worker
+Torcalia.remove_worker
 ```
-
-Launches additional MPI processes in the `Torcalia` runtime environment.
-
-The `num_procs` parameter specifies the number of new MPI processes to launch.
-
-The `weights` parameter is an optional vector of integers specifying the weight for each new process, which is required if the selected distribution policy is *weighted round-robin* (`WRR`). The length of `weights` must match `num_procs`.
-
-!!! info "Important"
-    Each new MPI process is launched with the same number of Julia threads as the MPI processes used to initially launch the `Torcalia` runtime environment.
-
-```julia
-remove_worker(; node_id::Int)
-```
-
-Removes the specified MPI process from the `Torcalia` runtime environment.
-
-The `node_id` parameter specifies the rank of the MPI process to remove.
-
-!!! warning
-    Only MPI processes added after the initial launch of the `Torcalia` runtime environment can be removed.
 
 ## Example
 

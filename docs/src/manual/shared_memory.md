@@ -1,13 +1,8 @@
 # MPI Shared-Memory Windows
 
-```julia
-shw_alloc(dim::Tuple{Vararg{Int}}, T::Type)
+```@docs
+Torcalia.shw_alloc
 ```
-
-Allocates an `MPI shared-memory window` of the specified dimensions (`dim`) and element type (`T`) and returns the allocated array.
-
-!!! tip
-    The returned array can be passed as an argument to subsequently submitted tasks, allowing tasks executing on MPI processes within the same shared memory island to access the data directly, without explicitly copying the array contents between processes.
 
 ## Example
 

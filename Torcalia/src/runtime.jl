@@ -68,6 +68,13 @@ const TORCALIA_BLOCKTIME_NS = Ref{UInt64}(100_000)
 # Maximum number of tasks handed to a thief by a single stealing request (`TORCALIA_STEAL_MAX` env variable)
 const TORCALIA_STEAL_MAX = Ref{Int}(8)
 
+"""
+    Torcalia.DistributionPolicy
+
+Task scheduling policies of the `Torcalia` runtime, returned by `get_scheduling_policy`: `ROUND_ROBIN`, `LOCAL`,
+`RANDOM`, and `WRR`. They correspond to the `Symbol` and `String` values accepted by `set_scheduling_policy` and the
+`TORCALIA_DISTRIBUTION_POLICY` environment variable.
+"""
 @enum DistributionPolicy ROUND_ROBIN LOCAL RANDOM WRR
 
 const TORCALIA_DISTRIBUTION_POLICY = Ref{DistributionPolicy}()
@@ -479,6 +486,12 @@ Sets the current task descriptor for the calling Julia worker thread.
     torcalia_tls_curr_task[Threads.threadid()][] = task
 end
 
+"""
+    Torcalia.Future
+
+Handle of a task submitted with `submit`. It is returned as soon as the task is created, before the task runs, and can
+be passed to `wait`, `result`, `input`, and `kw_input`, or to other tasks as an argument.
+"""
 mutable struct Future
     desc::Dict{Symbol,Any}   
 end
@@ -488,25 +501,24 @@ struct NoResult end
 const NO_RESULT = NoResult()
 
 """
-    input(task::Future)
+    input(task::Torcalia.Future)
 
-Return the positional arguments of the task function stored in the descriptor of `task`.
+Returns the positional arguments of the task function stored in the descriptor of `task`.
 """
 @inline input(task::Future) = Base.get(() -> _not_shipped(:input), task.desc, :args)
 
 """
-    kw_input(task::Future)
+    kw_input(task::Torcalia.Future)
 
-Return the keyword arguments of the task function stored in the descriptor of `task`.
+Returns the keyword arguments of the task function stored in the descriptor of `task`.
 """
 @inline kw_input(task::Future) = Base.get(() -> _not_shipped(:kw_input), task.desc, :kwargs)
 
 """
-    result(task::Future)
+    result(task::Torcalia.Future)
 
-Return the output of the task function stored in the descriptor of `task`.
-
-If the task has not completed yet, waits for it first, as `wait(task)` does.
+Returns the output of the task function stored in the descriptor of `task`. If the task has not completed yet, waits for
+it first, as `wait(task)` does.
 """
 @inline function result(task::Future)
     out = task.desc[:out]
@@ -561,13 +573,23 @@ Serialization.deserialize(s::Serialization.AbstractSerializer, ::Type{Future}) =
 """
     TaskPriorityLevel
 
-Maps a task priority level to a corresponding integer value.
+Type of the task priority levels defined in `TaskPriority`, which are passed to `submit` and to the algorithmic
+skeletons through the `priority` keyword argument.
 """
 struct TaskPriorityLevel
     level::Symbol
     val::UInt
 end
 
+"""
+    TaskPriority
+
+Named tuple with the priority levels a task can be submitted with: `TaskPriority.low` (the default),
+`TaskPriority.medium`, and `TaskPriority.high`.
+
+Worker threads serve medium- and high-priority tasks before low-priority ones, and high-priority tasks before
+medium-priority ones. Tasks of the same priority are served in submission order.
+"""
 const TaskPriority = (
     low = TaskPriorityLevel(:low, UInt(1)),
     medium = TaskPriorityLevel(:medium, UInt(2)),
@@ -583,9 +605,8 @@ const torcalia_time_stats = UInt[]
 """
     init()
 
-Initializes the Torcalia AMT runtime system.
-
-If launching with multiple MPI processes, the last thread of each MPI process is reserved for the manager thread.
+Initializes the runtime environment of `Torcalia`. If launching with multiple MPI processes, the last thread of each MPI
+process is reserved for the manager thread.
 """
 function init()
     if TORCALIA_STARTUP_ERROR[] !== nothing
@@ -663,8 +684,8 @@ end
 """
     launch(func::Function)
 
-Launches the application's main function `func` (i.e., the top-level task) on the main thread of the 
-master node (MPI rank 0) and starts worker threads to handle incoming tasks.
+Launches the application's main function `func` (i.e., the *top-level* task) on the main thread of the master node
+(`MPI rank 0`) and starts worker threads to handle the execution of incoming tasks.
 """
 function launch(func::Function)
     roles = Vector{Function}(undef, TORCALIA_NUM_WORKERS[])
@@ -697,25 +718,39 @@ function launch(func::Function)
 end
 
 """
-    submit(func::Function, args...; node::Int = -1, callback::Union{Function, Nothing} = nothing, async_callback::Bool = true, 
-           counted::Bool = true, forced_node::Bool = false, priority::TaskPriorityLevel = TaskPriority.low, 
-           distribution_policy::Union{Function, Tuple, Symbol, Nothing} = nothing, kwargs...)
-    
-Creates and submits a task for execution. 
-    
+    submit(func::Function, args...;
+           node::Int = -1,
+           callback::Union{Function, Nothing} = nothing,
+           async_callback::Bool = true, forced_node::Bool = false,
+           priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+           distribution_policy::Union{Function, Tuple, Symbol, Nothing} = nothing,
+           kwargs...)::Torcalia.Future
+
+Creates and submits a task for asynchronous execution of the function `func` with the given positional (`args`) and
+keyword (`kwargs`) arguments.
+
 Returns a `Future` object that can be used to retrieve the result of the task once it has completed.
 
-- `func`: The task function to be executed.
-- `args...`: The positional arguments to be passed to the function.
-- `node`: The MPI node (0-based) to which the task should be assigned. If not specified, the task is assigned based on the current distribution policy.
-- `callback`: A function to be called when the task completes.
-- `async_callback`: If true, the callback is executed asynchronously (Default: true).
-- `counted`: If true, the task is counted in the total number of tasks (Default: true).
-- `forced_node`: If true, the task is pinned to the specified node (Default: false). 
-                 If false, the task can be stolen by worker threads on other nodes if work stealing is enabled.
-- `priority`: The priority level of the task. Can be `TaskPriority.low`, `TaskPriority.medium`, or `TaskPriority.high` (Default: `TaskPriority.low`). 
-- `distribution_policy`: If specified, this overrides both the `node` argument and the default task distribution policy for this specific task. 
-                         It can be a function, a tuple (function, args...), or a symbol representing the desired distribution policy.
+- `node`: The rank of the MPI process to which the task should be assigned. If not specified, the task is assigned
+  according to the current scheduling policy, which can be configured via the `TORCALIA_DISTRIBUTION_POLICY` environment
+  variable or by calling `Torcalia.set_scheduling_policy`.
+
+- `callback`: A `Function` invoked on the MPI process that submitted the task when the task completes and its results
+  become available. The callback is called with the task's execution results as input. If `async_callback` is `true`,
+  the callback is scheduled for asynchronous execution; otherwise, it is executed immediately.
+
+- `forced_node`: Determines whether the task is pinned to the target MPI process (default: `false`). If `true`, the task
+  remains assigned to that process and cannot be stolen by workers on other processes. If `false`, the task may be
+  stolen by worker threads on other MPI processes when work stealing is enabled.
+
+- `priority`: Specifies the task's priority level. Supported values are `TaskPriority.low`, `TaskPriority.medium`, and
+  `TaskPriority.high` (default: `TaskPriority.low`).
+
+- `distribution_policy`: If specified, this argument overrides both the `node` parameter and the default task
+  distribution policy for the submitted task. It can be a user-provided `Function`, a `Tuple`, or a `Symbol` specifying
+  the desired distribution policy (e.g., `:ROUND_ROBIN`). When a `Function` is provided, either directly or as part of a
+  tuple, it must return the rank of the MPI process to which the task will be assigned. In the `Tuple` form, the
+  function is invoked with the specified arguments.
 """
 function submit(
     func::Function, 
@@ -1715,14 +1750,23 @@ function _local_copy!(msg::Dict{Symbol, Any})::Dict{Symbol, Any}
 end
 
 """
-    wait(tasks::Union{Vector{Future}, Future, Nothing} = nothing; return_completed::Bool = false)
+    wait(tasks::Union{Vector{Torcalia.Future}, Torcalia.Future, Nothing} = nothing;
+         return_completed::Bool = false)::Union{Vector{Torcalia.Future}, Nothing}
 
-Waits for the specified tasks to complete.
+Blocks the execution of the calling task until the specified task or tasks have completed.
 
-If `tasks` is `nothing`, waits for all tasks spawned by the current task to complete.
+If `tasks` is omitted, waits for all child tasks spawned by the calling task to complete.
 
-If `return_completed` is `true`, returns the `Future` objects for the completed tasks. With `tasks = nothing`, 
-these are the child tasks that completed since the previous call of `wait()` without `tasks` in the current task.
+If `return_completed` is `true`, returns a `Vector` of `Future` objects corresponding to the completed tasks. When
+`tasks` is omitted, these are the child tasks of the calling task that completed since its previous `wait()` without
+`tasks`, except those it has already waited for with `wait(tasks)`.
+
+!!! info "Important"
+    Since v0.2.0, `wait()` releases the runtime's references to the tasks it waited for, with or without `tasks`, so
+    that a long-running program does not keep every task it ever submitted in memory. Consequently,
+    `wait(; return_completed = true)` no longer returns all the child tasks that completed since the start of the
+    program, but only those described above. A `Future` returned by `submit` remains valid as long as it is referenced,
+    and its result can be read at any time.
 """
 function wait(tasks::Union{Vector{Future}, Future, Nothing} = nothing; return_completed::Bool = false)
     isnothing(tasks) && return _waitall(return_completed)
@@ -1960,9 +2004,11 @@ end
 """
     finalize(MPI_finalize::Bool)
 
-Finalizes the Torcalia runtime environment.
+Finalizes the `Torcalia` runtime environment. If `MPI_finalize` is `true`, it also finalizes the MPI environment.
 
-If `MPI_finalize` is `true`, it also finalizes the MPI environment.
+!!! note
+    If the `Torcalia` runtime was launched with DSM support (on the `ArgoDSM` branch), calling `finalize` also shuts
+    down the `ArgoDSM` system and releases its associated resources.
 """
 function finalize(MPI_finalize::Bool)
     TORCALIA_USE_MANAGER[] ? Base.wait(manager_thread_lock) : nothing
@@ -2181,7 +2227,10 @@ end
 """
     shw_alloc(dim::Tuple{Vararg{Int}}, T::Type)
 
-Allocates an MPI shared-memory window of the specified dimensions (`dim`) and type (`T`).
+Allocates an `MPI shared-memory window` of the specified dimensions (`dim`) and element type (`T`) and returns the allocated array.
+
+!!! tip
+    The returned array can be passed as an argument to subsequently submitted tasks, allowing tasks executing on MPI processes within the same shared memory island to access the data directly, without explicitly copying the array contents between processes.
 """
 function shw_alloc(dim::Tuple{Vararg{Int}}, T::Type)
     for rank in Base.filter(r -> r != Int(ctx[].rank), 0:(Int(ctx[].num_procs) - 1))
@@ -2346,13 +2395,13 @@ function _capture_time_stats(submit_t::UInt64, start_t::UInt64, end_t::UInt64)
 end
 
 """
-    spmd(func, args...; counted::Bool = true, return_completed::Bool = true, kwargs...)
+    spmd(func::Function, args...; return_completed::Bool = true, kwargs...)
 
-Dynamically switches the execution model of the Torcalia runtime environment from AMT to Single Program Multiple Data (SPMD) mode.
+Dynamically switches the execution model of the `Torcalia` runtime environment from AMT to SPMD mode, allowing MPI code to be executed directly within the calling function.
 
-Executing the specified `func` on all MPI nodes, passing the provided `args` and `kwargs` to each invocation.
+Executes `func` on all MPI processes in the `Torcalia` runtime environment, passing the specified positional (`args`) and keyword (`kwargs`) arguments to each invocation.
 
-If `return_completed` is `true`, returns the `Future` objects for the completed tasks.
+If `return_completed` is `true`, returns the `Future` objects corresponding to the completed tasks.
 """
 function spmd(
     func, 
@@ -2368,23 +2417,28 @@ function spmd(
 end
 
 """
-    map(func, iterables...; chunksize::Union{Int, Nothing} = nothing, node::Int = -1, counted::Bool = true, 
-        forced_node::Bool = false, priority::TaskPriorityLevel = TaskPriority.low, args::Tuple = (), kwargs...)
+    map(func::Function, iterables...;
+        chunksize::Union{Int, Nothing} = nothing,
+        node::Int = -1, forced_node::Bool = false,
+        priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+        args::Tuple = (), kwargs...)
 
-Parallel version of the built-in `Base.map()` function, applying the specified `func` to each element of the provided `iterables`.
+Parallel version of Julia's built-in [`Base.map`](https://docs.julialang.org/en/v1/base/collections/#Base.map) function, applying `func` to each element of the input iterable or to the corresponding elements of multiple input iterables.
 
-When multiple iterables are provided, `func` is applied to the corresponding elements of each iterable, similar to `Base.map()`.
+The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, passed to `func` on each invocation.
 
-The `chunksize` parameter specifies the number of elements processed by each task. If `chunksize` is not specified, 
-the AMT runtime automatically determines an appropriate chunk size based on the number of available workers.
+Returns a `Vector` containing the results of applying `func` to the input iterables.
 
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, to pass to `func` on each invocation.
+!!! note
+    When multiple iterables are provided, `func` is applied to corresponding elements from each iterable, following the behavior of `Base.map`. For example, `map(f, [1, 2], [3, 4])` returns `[f(1, 3), f(2, 4)]`.
 
-Returns an array containing the results of applying `func` to the corresponding elements of the input iterables.
+- `chunksize`: Specifies the number of elements processed by each task. If `chunksize` is not specified, the AMT runtime automatically determines the chunk size based on the number of available workers.
 
-Examples: 
-- `map(f, [1, 2, 3])` → `[f(1), f(2), f(3)]`
-- `map(f, [1,2], [3,4])` → `[f(1,3), f(2,4)]`
+- `node`: Specifies the MPI rank to which the spawned tasks are assigned. If `node` is `-1` (the default), task placement is determined by the runtime's scheduling policy. Otherwise, all tasks are assigned to worker threads on the specified MPI process.
+
+- `forced_node`: Determines whether tasks are pinned to the specified MPI process. If `true`, tasks remain assigned to that process and cannot be stolen by worker threads on other MPI processes. If `false` (the default), tasks may be stolen by workers on other MPI processes when work stealing is enabled.
+
+- `priority`: Specifies the priority level of the tasks. Supported values are `TaskPriority.low` (the default), `TaskPriority.medium`, and `TaskPriority.high`.
 """
 function map(
     func::Function, 
@@ -2422,23 +2476,20 @@ function map(
 end
 
 """
-    starmap(func, iterable; chunksize::Union{Int, Nothing} = nothing, node::Int = -1, counted::Bool = true, 
-            forced_node::Bool = false, priority::TaskPriorityLevel = TaskPriority.low, args::Tuple = (), kwargs...)
+    starmap(func::Function, iterable;
+            chunksize::Union{Int, Nothing} = nothing,
+            node::Int = -1, forced_node::Bool = false,
+            priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+            args::Tuple = (), kwargs...)
 
-Parallel version of Python's `itertools.starmap()`, applying the specified `func` to each element of the 
-provided `iterable`, unpacking the elements of the iterable as separate arguments to `func`.
+Parallel version of Python's [`itertools.starmap`](https://docs.python.org/3/library/itertools.html#itertools.starmap), applying `func` to each element of the provided `iterable`, unpacking the elements of the iterable as separate arguments to `func`.
 
-Key difference from `map`:
-- `map(f, [(1,2), (3,4)])` → `[f((1,2)), f((3,4))]` (passes tuple as single arg)
-- `starmap(f, [(1,2), (3,4)])` → `[f(1,2), f(3,4)]` (unpacks tuple elements as separate args)
+Returns a `Vector` containing the results of applying `func` to the elements of `iterable`.
 
-The `chunksize` parameter specifies the number of elements processed by each task. If `chunksize` is not specified, 
-the AMT runtime automatically determines an appropriate chunk size based on the number of available workers.
+!!! note
+    Unlike `map`, which passes each element of the iterable to `func` as a single argument, `starmap` unpacks each element and passes its components as separate arguments. For example,
 
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, to pass to `func` on each invocation.
-
-Example:
-- `starmap(f, [(1,2), (3,4)])` → `[f(1,2), f(3,4)]`
+    `map(f, [(1, 2), (3, 4)])` returns `[f((1, 2)), f((3, 4))]`, whereas `starmap(f, [(1, 2), (3, 4)])` returns `[f(1, 2), f(3, 4)]`.
 """
 function starmap(
     func::Function, 
@@ -2476,34 +2527,35 @@ end
 """
     AsyncResult
 
-Wraps the result of an algorithmic skeleton execution, providing access to its completion status and results.
+Handle of an asynchronous algorithmic skeleton, returned by `map_async` and `starmap_async`. It is passed to `ready`,
+`wait`, and `get` to check the completion of the skeleton's tasks and to retrieve their results.
 """
 mutable struct AsyncResult
     tasks::Vector{Future}
 end
 
 """
-    ready(ar::AsyncResult)
+    ready(skeleton::AsyncResult)::Bool
 
-Check whether all tasks associated with the corresponding asynchronous algorithmic skeleton (`ar`) have completed.
+Returns `true` if all tasks associated with the asynchronous algorithmic skeleton represented by `skeleton` have completed, and `false` otherwise.
 """
 @inline function ready(ar::AsyncResult)::Bool
     all(t -> t.desc[:state] == completed, ar.tasks)
 end
 
 """
-    wait(ar::AsyncResult)
+    wait(skeleton::AsyncResult)
 
-Waits for all tasks associated with the corresponding asynchronous algorithmic skeleton (`ar`) to complete.
+Waits until all tasks associated with the asynchronous algorithmic skeleton represented by `skeleton` have completed.
 """
 function wait(ar::AsyncResult)
     _waitspec(ar.tasks, false)
 end
 
 """
-    get(ar::AsyncResult)
+    get(skeleton::AsyncResult)
 
-Waits for all tasks associated with `ar` to complete and returns the resulting array.
+Waits for all tasks associated with the asynchronous algorithmic skeleton represented by `skeleton` to complete and returns the resulting `Vector`.
 """
 function get(ar::AsyncResult)
     _waitspec(ar.tasks, false)
@@ -2513,24 +2565,20 @@ function get(ar::AsyncResult)
 end
 
 """
-    map_async(func, iterables...; chunksize::Union{Int, Nothing} = nothing, node::Int = -1, counted::Bool = true, 
-              forced_node::Bool = false, priority::TaskPriorityLevel = TaskPriority.low, callback = nothing, 
-              args::Tuple = (), kwargs...)
+    map_async(func::Function, iterables...;
+              chunksize::Union{Int, Nothing} = nothing,
+              node::Int = -1, forced_node::Bool = false,
+              priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+              callback = nothing, args::Tuple = (), kwargs...)
 
-Asynchronous version of `map()`, applying the specified `func` to each element of the provided `iterables` in parallel.
-
-Unlike `map` which blocks execution until all tasks complete, `map_async` returns immediately with an AsyncResult handle, 
-allowing the caller to continue execution while tasks are processed in the background.
-    
-The `chunksize` parameter specifies the number of elements processed by each task. If `chunksize` is not specified, 
-the AMT runtime automatically determines an appropriate chunk size based on the number of available workers.
-
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, to pass to `func` on each invocation.
-
-`map_async` supports also an optional `callback` function that is invoked once all tasks have completed, 
-receiving the collected results as its argument.
+Asynchronous version of `map`, applying `func` to each element of the input iterable or to the corresponding elements of multiple input iterables in parallel.
 
 Returns an `AsyncResult` object that can be used to check the completion status of the tasks and retrieve their results.
+
+The optional `callback` parameter specifies a function that is invoked once all tasks have completed. The callback receives the collected results as its argument.
+
+!!! info "Important"
+    Unlike `map`, which blocks until all spawned tasks have completed, `map_async` returns immediately with an `AsyncResult` object, allowing the calling thread to continue execution while the tasks run in the background.
 """
 function map_async(
     func::Function, 
@@ -2579,24 +2627,20 @@ function map_async(
 end
 
 """
-    starmap_async(func, iterable; chunksize::Union{Int, Nothing} = nothing, node::Int = -1, counted::Bool = true, 
-                  forced_node::Bool = false, priority::TaskPriorityLevel = TaskPriority.low, callback = nothing, 
-                  args::Tuple = (), kwargs...)
+    starmap_async(func::Function, iterable;
+                  chunksize::Union{Int, Nothing} = nothing,
+                  node::Int = -1, forced_node::Bool = false,
+                  priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+                  callback = nothing, args::Tuple = (), kwargs...)
 
-Asynchronous version of `starmap()`, applying the specified `func` to each element of the provided `iterable` in parallel,
-unpacking the elements of the iterable as separate arguments to `func`.
-
-Unlike `starmap` which blocks execution until all tasks complete, `starmap_async` returns immediately with an AsyncResult handle,
-allowing the caller to continue execution while tasks are processed in the background.
-
-The `chunksize` parameter specifies the number of elements processed by each task. If `chunksize` is not specified, 
-the AMT runtime automatically determines an appropriate chunk size based on the number of available workers.
-
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, to pass to `func` on each invocation.
-
-An optional `callback` function can be provided, which is invoked once all tasks have completed, receiving the collected results as its argument.
+Asynchronous version of `starmap`, applying `func` to each element of the provided `iterable` in parallel, unpacking the elements of the iterable as separate arguments to `func`.
 
 Returns an `AsyncResult` object that can be used to check the completion status of the tasks and retrieve their results.
+
+The optional `callback` parameter specifies a function that is invoked once all tasks have completed. The callback receives the collected results as its argument.
+
+!!! info "Important"
+    Unlike `starmap`, which blocks until all spawned tasks have completed, `starmap_async` returns immediately with an `AsyncResult` object, allowing the calling thread to continue execution while the tasks run in the background.
 """
 function starmap_async(
     func::Function, 
@@ -2641,41 +2685,39 @@ function starmap_async(
 end
 
 """
-    reduce(func, data; chunksize::Union{Int, Nothing} = nothing, direction::Symbol = :column, mode::String = "1d", 
-           node::Int = -1, counted::Bool = true, forced_node::Bool = false, priority::TaskPriorityLevel = TaskPriority.low, 
+    reduce(func::Function, data::AbstractArray;
+           chunksize::Union{Int, Nothing} = nothing,
+           direction::Symbol = :column, mode::String = "1d",
+           node::Int = -1, forced_node::Bool = false,
+           priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
            args::Tuple = (), kwargs...)
 
-Parallel version of the built-in `Base.reduce()` function, applying the binary associative operation `func`
-to reduce the provided `data` along the specified `direction`.
+Parallel version of Julia's built-in [`Base.reduce`](https://docs.julialang.org/en/v1/base/collections/#Base.reduce-Tuple{Any,%20Any}) function, applying the given binary associative operation `func` to reduce the provided `data` along the specified `direction`.
 
-`data` can be a vector or a matrix. 
+The `data` argument can be either a `Vector` or a `Matrix`. The reduction operation depends on the input type and the values of `direction` and `mode`:
 
-For vectors, the operation is applied across all elements. 
+- `Vector`
 
-For matrices, `direction` determines the reduction direction:
-- `:column`: reduces along each column, combining elements across rows.
-- `:row`: reduces along each row, combining elements across columns.
+  Reduces all elements of `data` to a single scalar. The `direction` and `mode` parameters do not affect the reduction.
 
-The `mode` parameter determines the reduction output:
-- "1d": reduce each row or column to a single scalar, resulting in a vector of reduced values.
-- "2d": progressively reduce the matrix to a single scalar by first reducing along the specified direction and then reducing the resulting vector.
+- `Matrix`
 
-The `direction` parameter is ignored when `data` is a vector. The "2d" mode requires `data` to be a matrix.
+  The `direction` parameter specifies the dimension along which the reduction is performed:
 
-The `chunksize` parameter specifies the number of elements processed per task. 
-If omitted, the runtime determines the chunk size automatically based on the number of available workers.
+  - `:column` (default): Reduces each column across its rows.
 
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, passed to `func` on each invocation.
+  - `:row`: Reduces each row across its columns.
 
-Returns the reduction result: a scalar or a vector, depending on `data`, and `mode`.
+  The `mode` parameter determines the reduction output structure:
 
-Examples:
-- `A = [1, 2, 3, 4, 5]`
-- `B = [1 2 3; 4 5 6; 7 8 9]`
-- `reduce(+, A)` → `15`
-- `reduce(+, B, direction = :column, mode = "1d")` → `[12, 15, 18]`
-- `reduce(+, B, direction = :row, mode = "1d")` → `[6, 15, 24]`
-- `reduce(+, B; mode = "2d")` → `45`
+  - `"1d"` (default): Reduces each row or column to a single scalar, returning a `Vector` of reduced values.
+
+  - `"2d"`: Performs a two-stage reduction, first along the specified direction and then over the resulting `Vector`, returning a single scalar. This mode requires `data` to be a `Matrix`.
+
+Returns a scalar (e.g., `Int`, `Float64`) or a `Vector`, depending on the input type and the selected reduction mode.
+
+!!! note
+    The following examples illustrate the different reduction modes: `reduce(+, 1:3)` returns `6`, `reduce(+, [1 2 3; 4 5 6])` returns `[5, 7, 9]`, `reduce(+, [1 2 3; 4 5 6]; direction = :row)` returns `[6, 15]`, and `reduce(+, [1 2 3; 4 5 6]; mode = "2d")` returns `21`.
 """
 function reduce(
     func::Function, 
@@ -2811,26 +2853,20 @@ function reduce(
 end
 
 """
-    mapReduce(map_func, reduce_func, iterables...; chunksize::Union{Int, Nothing} = nothing, direction::Symbol = :column, 
-              mode::String = "1d", node::Int = -1, counted::Bool = true, forced_node::Bool = false, 
-              priority::TaskPriorityLevel = TaskPriority.low, args::Tuple = (), kwargs...)
+    mapReduce(map_func::Function, reduce_func::Function, iterables...;
+              chunksize::Union{Int, Nothing} = nothing,
+              direction::Symbol = :column,
+              mode::String = "1d", node::Int = -1,
+              forced_node::Bool = false,
+              priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+              args::Tuple = (), kwargs...)
 
-Combines the parallel `map()` and `reduce()` operations into a single skeleton, applying the specified `map_func` 
-to each element of the provided `iterables` and then reducing the results using the specified `reduce_func`.
+Parallel version of Julia's built-in [`Base.mapreduce`](https://docs.julialang.org/en/v1/base/collections/#Base.mapreduce-Tuple{Any,%20Any,%20Any}) function. Combines the parallel `map` and `reduce` operations into a single algorithmic skeleton. It applies `map_func` to the elements of the input iterable or to the corresponding elements of multiple input iterables, then reduces the resulting values using `reduce_func`.
 
-The `chunksize` parameter specifies the number of elements processed by each task. If `chunksize` is not specified,
-the AMT runtime automatically determines an appropriate chunk size based on the number of available workers.
+Returns the result of the reduction performed by `reduce_func` on the output elements of `map_func`.
 
-The `direction` and `mode` parameters are passed to `reduce_func`, determining the reduction direction (:column or :row) and mode ("1d" or "2d").
-
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, 
-to pass to both `map_func` and `reduce_func` on each invocation.
-
-Returns the result of applying `reduce_func` to the results of `map_func`.
-
-Examples:
-- `mapReduce(f, g, [1, 2, 3])` → `g(f(1), f(2), f(3))`
-- `mapReduce(f, g, [1, 2], [3, 4])` → `g(f(1,3), f(2,4))`
+!!! note
+    For example, `mapReduce(f, g, [1, 2, 3])` computes `g(f(1), f(2), f(3))`.
 """
 function mapReduce(
     map_func::Function, 
@@ -2856,26 +2892,16 @@ function mapReduce(
 end
 
 """
-    filter(func, iterables...; chunksize::Union{Int, Nothing} = nothing, node::Int = -1, counted::Bool = true, 
-           forced_node::Bool = false, priority::TaskPriorityLevel = TaskPriority.low, args::Tuple = (), kwargs...)
+    filter(func::Function, iterables...;
+           chunksize::Union{Int, Nothing} = nothing,
+           node::Int = -1, forced_node::Bool = false,
+           priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+           args::Tuple = (), kwargs...)
 
-Parallel version of the built-in `Base.filter()` function, applying the specified `func` to each element of the provided `iterables`
-and returning an array containing only the elements for which `func` returns `true`.
+Parallel version of Julia's built-in [`Base.filter`](https://docs.julialang.org/en/v1/base/collections/#Base.filter) function, applying `func` to each element of the provided `iterables` and returning a `Vector` containing the elements of the input iterables for which `func` returns `true`.
 
-When multiple iterables are provided, `func` is applied to the corresponding elements of each iterable.
-
-The `chunksize` parameter specifies the number of elements processed by each task. If `chunksize` is not specified,
-the AMT runtime automatically determines an appropriate chunk size based on the number of available workers.
-
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, to pass to `func` on each invocation.
-
-Returns an array containing the elements of the input iterables for which `func` returns `true`.
-
-Examples:
-- `workA(x::Int) = x % 2 == 0`
-- `workB(data::Tuple{Int, Int}) = data[1] + data[2] > 10`
-- `filter(workA, [1, 2, 3, 4])` → `[2, 4]`
-- `filter(workB, [(1, 2), (3, 4), (5, 6), (7, 8)])` → `[(5, 6), (7, 8)]` 
+!!! note
+    For example, `filter(iseven, 1:8)` returns `[2, 4, 6, 8]`.
 """
 function filter(
     func::Function, 
@@ -2910,22 +2936,18 @@ function filter(
 end
 
 """
-    mapPairs(func, xs, ys; chunksize::Union{Int, Nothing} = nothing, node::Int = -1, counted::Bool = true, 
-             forced_node::Bool = false, priority::TaskPriorityLevel = TaskPriority.low, args::Tuple = (), kwargs...)
+    mapPairs(func::Function, xs::AbstractVector, ys::AbstractVector;
+             chunksize::Union{Int, Nothing} = nothing,
+             node::Int = -1, forced_node::Bool = false,
+             priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+             args::Tuple = (), kwargs...)
 
-Applies `func` in parallel to every pair `(x, y)` in the Cartesian product of `xs` and `ys`.
+Applies `func` in parallel to every pair of elements from `xs` and `ys`, covering their Cartesian product.
 
-The `chunksize` parameter specifies the number of pairs processed by each task. If omitted,
-the AMT runtime automatically determines an appropriate chunk size based on the number of available workers.
+Returns a `Matrix` of size `length(xs) × length(ys)`, where the entry at position `(i, j)` contains the result of applying `func` to `xs[i]` and `ys[j]`.
 
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, 
-respectively, to pass to `func` on each invocation.
-
-Returns a matrix of size `length(xs)×length(ys)`, where each entry contains 
-the result of `func(x, y)` for the corresponding pair `(x, y)`.
-
-Example:
-- `mapPairs(+, [1, 2, 6], [10, 20, 12])` → `[11 21 13; 12 22 14; 16 26 18]`
+!!! note
+    For example, `mapPairs(+, [1, 2], [10, 20])` returns `[11 21; 12 22]`.
 """
 function mapPairs(
     func::Function, 
@@ -2962,26 +2984,20 @@ function mapPairs(
 end
 
 """
-    mapPairsReduce(map_func, reduce_func, xs, ys; chunksize::Union{Int, Nothing} = nothing, direction::Symbol = :column, 
-                   mode::String = "1d", node::Int = -1, counted::Bool = true, forced_node::Bool = false, 
-                   priority::TaskPriorityLevel = TaskPriority.low, args::Tuple = (), kwargs...)
+    mapPairsReduce(map_func::Function, reduce_func::Function,
+                   xs::AbstractVector, ys::AbstractVector;
+                   chunksize::Union{Int, Nothing} = nothing,
+                   direction::Symbol = :column, mode::String = "1d",
+                   node::Int = -1, forced_node::Bool = false,
+                   priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+                   args::Tuple = (), kwargs...)
 
+Combines the parallel `mapPairs` and `reduce` operations into a single algorithmic skeleton. It applies `map_func` to every pair of elements in the Cartesian product of `xs` and `ys`, then reduces the resulting values using `reduce_func`.
 
-Combines the parallel `mapPairs()` and `reduce()` operations into a single skeleton, applying the specified `map_func`
-to every pair `(x, y)` in the Cartesian product of `xs` and `ys, and then reducing the results using the specified `reduce_func`.
+Returns the result of the reduction performed by `reduce_func`.
 
-The `chunksize` parameter specifies the number of pairs processed by each task. If omitted,
-the AMT runtime automatically determines an appropriate chunk size based on the number of available workers.
-
-The `direction` and `mode` parameters are passed to `reduce_func`, determining the reduction direction (:column or :row) and mode ("1d" or "2d").
-
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, 
-to pass to both `map_func` and `reduce_func` on each invocation.
-
-Returns the result of applying `reduce_func` to the results of `map_func`.
-
-Examples:
-- `mapPairsReduce(f, g, [1, 2], [3, 4])` → `g(f(1, 3), f(1, 4), f(2, 3), f(2, 4))`
+!!! note
+    For example, `mapPairsReduce(f, g, [1, 2], [3, 4])` computes `g(f(1, 3), f(1, 4), f(2, 3), f(2, 4))`.
 """
 function mapPairsReduce(
     map_func::Function, 
@@ -3008,29 +3024,27 @@ function mapPairsReduce(
 end
 
 """
-    scan(func, data; chunksize::Union{Int, Nothing} = nothing, mode::String = "inclusive", identity::Union{Any, Nothing} = nothing, 
-         node::Int = -1, counted::Bool = true, forced_node::Bool = false, priority::TaskPriorityLevel = TaskPriority.low, 
+    scan(func::Function, data::AbstractVector;
+         chunksize::Union{Int, Nothing} = nothing,
+         mode::String = "inclusive", identity::Union{Any, Nothing} = nothing,
+         node::Int = -1, forced_node::Bool = false,
+         priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
          args::Tuple = (), kwargs...)
 
-Computes the prefix scan of `data` in parallel using the specified binary associative operation `func`.
+Computes the prefix scan of `data` in parallel using the specified associative binary operation `func`.
+
+The `identity` parameter specifies the identity element used for an exclusive scan. If `identity` is not specified, it defaults to `0`.
 
 The `mode` parameter determines the type of scan:
-- `"inclusive"`: each output element includes the corresponding input element (Default).
-- `"exclusive"`: each output element excludes the corresponding input element, starting with the specified `identity` value.
 
-The `identity` parameter specifies the identity element of `func` (required for exclusive scans).
-It defaults to zero(T), where T is the element type of input data.
+- `"inclusive"` (default): Each output element includes the corresponding input element.
 
-The `chunksize` parameter specifies the number of elements processed per task. 
-If omitted, the runtime determines the chunk size automatically based on the number of available workers.
+- `"exclusive"`: Each output element excludes the corresponding input element. The scan starts with the value specified by `identity`.
 
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, to pass to `func` on each invocation.
+Returns a `Vector` containing the prefix scan results, with the same length as `data`.
 
-Returns an array containing the prefix scan results, with the same length as `data`.
-
-Examples:
-- `scan(+, [1, 2, 3, 4], mode = "inclusive")` → `[1, 3, 6, 10]`
-- `scan(+, [1, 2, 3, 4], mode = "exclusive", identity = 0)` → `[0, 1, 3, 6]`
+!!! note
+    For example, `scan(+, [1, 2, 3, 4], mode = "inclusive")` returns `[1, 3, 6, 10]`, whereas `scan(+, [1, 2, 3, 4], mode = "exclusive", identity = 0)` returns `[0, 1, 3, 6]`.
 """
 function scan(
     func::Function, 
@@ -3117,12 +3131,14 @@ end
 """
     add_worker(; num_procs::Int = 1, weights::Union{Vector{Int}, Nothing} = nothing)
 
-Launches additional MPI nodes (workers) in the Torcalia runtime environment.
+Launches additional MPI processes in the `Torcalia` runtime environment.
 
-The `num_procs` parameter specifies the number of new MPI nodes to launch.
+The `num_procs` parameter specifies the number of new MPI processes to launch.
 
-The `weights` parameter is an optional vector of integers specifying the weight for each new node, which is required 
-if the selected distribution policy is Weighted Round-Robin (WRR). The length of `weights` must match `num_procs`.
+The `weights` parameter is an optional vector of integers specifying the weight for each new process, which is required if the selected distribution policy is *weighted round-robin* (`WRR`). The length of `weights` must match `num_procs`.
+
+!!! info "Important"
+    Each new MPI process is launched with the same number of Julia threads as the MPI processes used to initially launch the `Torcalia` runtime environment.
 """
 function add_worker(; num_procs::Int = 1, weights::Union{Vector{Int}, Nothing} = nothing)
 
@@ -3199,11 +3215,12 @@ end
 """
     remove_worker(; node_id::Int)
 
-Removes the specified MPI node from the Torcalia runtime environment.
+Removes the specified MPI process from the `Torcalia` runtime environment.
 
-The `node_id` parameter specifies the ID of the MPI node to remove (0-based index).
+The `node_id` parameter specifies the rank of the MPI process to remove.
 
-Warning: Only MPI nodes that were not part of the initial Torcalia runtime configuration can be removed. 
+!!! warning
+    Only MPI processes added after the initial launch of the `Torcalia` runtime environment can be removed.
 """
 function remove_worker(; node_id::Int)
     if node_id < 0 || node_id >= ctx[].num_procs
@@ -3369,9 +3386,10 @@ function _get_stealing_status()::Bool
 end
 
 """
-    gettime()::Float64 [Helper]
+    gettime()::Float64
 
-Returns the current time in seconds.
+Returns the current time in seconds, measured from an arbitrary point in the past. It is meant for timing code, as the
+difference of two calls, e.g., `t0 = gettime(); ...; elapsed = gettime() - t0`.
 """
 function gettime()::Float64
     time_ns() * 1e-9

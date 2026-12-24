@@ -8,91 +8,37 @@ Upon task completion, the result is stored in the corresponding *future* object 
 
 ## Task Management Routines
 
-```julia
-submit(func::Function, args...;
-       node::Int = -1,
-       callback::Union{Function, Nothing} = nothing,
-       async_callback::Bool = true, forced_node::Bool = false,
-       priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-       distribution_policy::Union{Function, Tuple, Symbol, Nothing} = nothing,
-       kwargs...)::Torcalia.Future
+```@docs
+Torcalia.submit
+Torcalia.wait(::Union{Vector{Torcalia.Future}, Torcalia.Future, Nothing})
+Torcalia.submit_wait
+Torcalia.result
+Torcalia.input
+Torcalia.kw_input
 ```
-
-Creates and submits a task for asynchronous execution of the function `func` with the given positional (`args`) and keyword (`kwargs`) arguments.
-
-Returns a `Future` object that can be used to retrieve the result of the task once it has completed.
-
-- `node`: The rank of the MPI process to which the task should be assigned. If not specified, the task is assigned according to the current scheduling policy, which can be configured via the `TORCALIA_DISTRIBUTION_POLICY` environment variable or by calling `Torcalia.set_scheduling_policy`.
-
-- `callback`: A `Function` invoked on the MPI process that submitted the task when the task completes and its results become available. The callback is called with the task's execution results as input. If `async_callback` is `true`, the callback is scheduled for asynchronous execution; otherwise, it is executed immediately.
-
-- `forced_node`: Determines whether the task is pinned to the target MPI process (default: `false`). If `true`, the task remains assigned to that process and cannot be stolen by workers on other processes. If `false`, the task may be stolen by worker threads on other MPI processes when work stealing is enabled.
-
-- `priority`: Specifies the task's priority level. Supported values are `TaskPriority.low`, `TaskPriority.medium`, and `TaskPriority.high` (default: `TaskPriority.low`).
-
-- `distribution_policy`: If specified, this argument overrides both the `node` parameter and the default task distribution policy for the submitted task. It can be a user-provided `Function`, a `Tuple`, or a `Symbol` specifying the desired distribution policy (e.g., `:ROUND_ROBIN`). When a `Function` is provided, either directly or as part of a tuple, it must return the rank of the MPI process to which the task will be assigned. In the `Tuple` form, the function is invoked with the specified arguments.
-
-```julia
-wait(tasks::Union{Vector{Torcalia.Future}, Torcalia.Future, Nothing} = nothing;
-     return_completed::Bool = false)::Union{Vector{Torcalia.Future}, Nothing}
-```
-
-Blocks the execution of the calling task until the specified task or tasks have completed.
-
-If `tasks` is omitted, waits for all child tasks spawned by the calling task to complete.
-
-If `return_completed` is `true`, returns a `Vector` of `Future` objects corresponding to the completed tasks. When `tasks` is omitted, these are the child tasks of the calling task that completed since its previous `wait()` without `tasks`, except those it has already waited for with `wait(tasks)`.
-
-!!! info "Important"
-    Since v0.2.0, `wait()` releases the runtime's references to the tasks it waited for, with or without `tasks`, so that a long-running program does not keep every task it ever submitted in memory. Consequently, `wait(; return_completed = true)` no longer returns all the child tasks that completed since the start of the program, but only those described above. A `Future` returned by `submit` remains valid as long as it is referenced, and its result can be read at any time.
-
-```julia
-submit_wait(func::Function, args...; kwargs...)
-```
-
-Implements the *submit-wait* pattern by submitting `func` for execution with the provided positional (`args`) and keyword (`kwargs`) arguments, waiting for the submitted task to complete, and returning its result.
-
-```julia
-result(task::Torcalia.Future)
-```
-
-Returns the output of the task function stored in the descriptor of `task`. If the task has not completed yet, waits for it first, as `wait(task)` does.
-
-```julia
-input(task::Torcalia.Future)
-```
-
-Returns the positional arguments of the task function stored in the descriptor of `task`.
-
-```julia
-kw_input(task::Torcalia.Future)
-```
-
-Returns the keyword arguments of the task function stored in the descriptor of `task`.
 
 !!! note
     A `Future` received by a task running on another MPI process (e.g., as an argument) carries the result of the task it refers to, but carries its arguments only when their types cannot contain other `Future` objects. Otherwise, `input` and `kw_input` raise an error on that process; the arguments remain available on the process that submitted the task.
 
+## Task Handles and Priorities
+
+```@docs
+Torcalia.Future
+Torcalia.TaskPriority
+Torcalia.TaskPriorityLevel
+```
+
+## Asynchronous Skeleton Results
+
 !!! info "Important"
     By default, skeleton invocations in `Torcalia` include an implicit barrier that waits for all spawned tasks to complete. The `map` and `starmap` skeletons also provide asynchronous variants that return an `AsyncResult` object representing the ongoing computation and its eventual result.
 
-```julia
-ready(skeleton::AsyncResult)::Bool
+```@docs
+Torcalia.AsyncResult
+Torcalia.ready
+Torcalia.wait(::Torcalia.AsyncResult)
+Torcalia.get
 ```
-
-Returns `true` if all tasks associated with the asynchronous algorithmic skeleton represented by `skeleton` have completed, and `false` otherwise.
-
-```julia
-wait(skeleton::AsyncResult)
-```
-
-Waits until all tasks associated with the asynchronous algorithmic skeleton represented by `skeleton` have completed.
-
-```julia
-get(skeleton::AsyncResult)
-```
-
-Waits for all tasks associated with the asynchronous algorithmic skeleton represented by `skeleton` to complete and returns the resulting `Vector`.
 
 ## Examples
 

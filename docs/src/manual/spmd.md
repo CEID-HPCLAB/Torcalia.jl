@@ -1,14 +1,8 @@
 # SPMD and MPI Interoperability
 
-```julia
-spmd(func::Function, args...; return_completed::Bool = true, kwargs...)
+```@docs
+Torcalia.spmd
 ```
-
-Dynamically switches the execution model of the `Torcalia` runtime environment from AMT to SPMD mode, allowing MPI code to be executed directly within the calling function.
-
-Executes `func` on all MPI processes in the `Torcalia` runtime environment, passing the specified positional (`args`) and keyword (`kwargs`) arguments to each invocation.
-
-If `return_completed` is `true`, returns the `Future` objects corresponding to the completed tasks.
 
 ## Examples
 

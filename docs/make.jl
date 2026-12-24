@@ -34,13 +34,24 @@ makedocs(;
         "Explanation" => [
             "Software Architecture" => "explanation/architecture.md",
         ],
+        "API Reference" => "reference.md",
         "Developer Guide" => [
             "Testing" => "developer/testing.md",
         ],
         "Citation" => "citation.md",
     ],
-    checkdocs = :none,
+    checkdocs = :exports,
 )
+
+# The public API is defined in the internal submodules `Torcalia.runtime` and `Torcalia.runtime.logger`, and it is
+# imported into `Torcalia`, so Documenter shows it under the internal names. Show it under the names that users call.
+for (root, _, files) in walkdir(joinpath(@__DIR__, "build")), file in files
+    endswith(file, ".html") || file == "search_index.js" || continue
+    path = joinpath(root, file)
+    text = read(path, String)
+    text = replace(text, "Torcalia.runtime.logger." => "Torcalia.", "Torcalia.runtime." => "Torcalia.")
+    write(path, text)
+end
 
 deploydocs(;
     repo = "github.com/CEID-HPCLAB/Torcalia.jl",

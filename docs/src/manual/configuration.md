@@ -19,8 +19,6 @@
 
 ## Logging
 
-```julia
-set_logger_level(level::LogLevel)
+```@docs
+Torcalia.set_logger_level
 ```
-
-Sets the minimum severity level for the `Torcalia` logger. Supported levels are `Debug`, `Info`, `Warn`, and `Error` (default: `Debug`). The level applies only to the messages of `Torcalia`. Messages of the application and of other packages are not affected.

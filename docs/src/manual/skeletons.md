@@ -3,206 +3,24 @@
 !!! note
     The skeletons `map`, `filter`, and `reduce`, as well as `get` for asynchronous skeletons, are not exported, since their names coincide with functions of Julia's `Base` module. Call them with the module prefix, e.g., `Torcalia.map(...)`, or `Torc.map(...)` after `import Torcalia as Torc`.
 
-```julia
-map(func::Function, iterables...;
-    chunksize::Union{Int, Nothing} = nothing,
-    node::Int = -1, forced_node::Bool = false,
-    priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-    args::Tuple = (), kwargs...)
+```@docs
+Torcalia.map
 ```
-
-Parallel version of Julia's built-in [`Base.map`](https://docs.julialang.org/en/v1/base/collections/#Base.map) function, applying `func` to each element of the input iterable or to the corresponding elements of multiple input iterables.
-
-The `args` and `kwargs` parameters specify additional positional and keyword arguments, respectively, passed to `func` on each invocation.
-
-Returns a `Vector` containing the results of applying `func` to the input iterables.
-
-!!! note
-    When multiple iterables are provided, `func` is applied to corresponding elements from each iterable, following the behavior of `Base.map`. For example, `map(f, [1, 2], [3, 4])` returns `[f(1, 3), f(2, 4)]`.
-
-- `chunksize`: Specifies the number of elements processed by each task. If `chunksize` is not specified, the AMT runtime automatically determines the chunk size based on the number of available workers.
-
-- `node`: Specifies the MPI rank to which the spawned tasks are assigned. If `node` is `-1` (the default), task placement is determined by the runtime's scheduling policy. Otherwise, all tasks are assigned to worker threads on the specified MPI process.
-
-- `forced_node`: Determines whether tasks are pinned to the specified MPI process. If `true`, tasks remain assigned to that process and cannot be stolen by worker threads on other MPI processes. If `false` (the default), tasks may be stolen by workers on other MPI processes when work stealing is enabled.
-
-- `priority`: Specifies the priority level of the tasks. Supported values are `TaskPriority.low` (the default), `TaskPriority.medium`, and `TaskPriority.high`.
 
 !!! note
     For brevity, arguments that are documented in the `map` skeleton section and have the same functionality across the remaining algorithmic skeletons are not described again.
 
-```julia
-starmap(func::Function, iterable;
-        chunksize::Union{Int, Nothing} = nothing,
-        node::Int = -1, forced_node::Bool = false,
-        priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-        args::Tuple = (), kwargs...)
+```@docs
+Torcalia.starmap
+Torcalia.map_async
+Torcalia.starmap_async
+Torcalia.reduce
+Torcalia.mapReduce
+Torcalia.filter
+Torcalia.mapPairs
+Torcalia.mapPairsReduce
+Torcalia.scan
 ```
-
-Parallel version of Python's [`itertools.starmap`](https://docs.python.org/3/library/itertools.html#itertools.starmap), applying `func` to each element of the provided `iterable`, unpacking the elements of the iterable as separate arguments to `func`.
-
-Returns a `Vector` containing the results of applying `func` to the elements of `iterable`.
-
-!!! note
-    Unlike `map`, which passes each element of the iterable to `func` as a single argument, `starmap` unpacks each element and passes its components as separate arguments. For example,
-
-    `map(f, [(1, 2), (3, 4)])` returns `[f((1, 2)), f((3, 4))]`, whereas `starmap(f, [(1, 2), (3, 4)])` returns `[f(1, 2), f(3, 4)]`.
-
-```julia
-map_async(func::Function, iterables...;
-          chunksize::Union{Int, Nothing} = nothing,
-          node::Int = -1, forced_node::Bool = false,
-          priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-          callback = nothing, args::Tuple = (), kwargs...)
-```
-
-Asynchronous version of `map`, applying `func` to each element of the input iterable or to the corresponding elements of multiple input iterables in parallel.
-
-Returns an `AsyncResult` object that can be used to check the completion status of the tasks and retrieve their results.
-
-The optional `callback` parameter specifies a function that is invoked once all tasks have completed. The callback receives the collected results as its argument.
-
-!!! info "Important"
-    Unlike `map`, which blocks until all spawned tasks have completed, `map_async` returns immediately with an `AsyncResult` object, allowing the calling thread to continue execution while the tasks run in the background.
-
-```julia
-starmap_async(func::Function, iterable;
-              chunksize::Union{Int, Nothing} = nothing,
-              node::Int = -1, forced_node::Bool = false,
-              priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-              callback = nothing, args::Tuple = (), kwargs...)
-```
-
-Asynchronous version of `starmap`, applying `func` to each element of the provided `iterable` in parallel, unpacking the elements of the iterable as separate arguments to `func`.
-
-Returns an `AsyncResult` object that can be used to check the completion status of the tasks and retrieve their results.
-
-The optional `callback` parameter specifies a function that is invoked once all tasks have completed. The callback receives the collected results as its argument.
-
-!!! info "Important"
-    Unlike `starmap`, which blocks until all spawned tasks have completed, `starmap_async` returns immediately with an `AsyncResult` object, allowing the calling thread to continue execution while the tasks run in the background.
-
-```julia
-reduce(func::Function, data::AbstractArray;
-       chunksize::Union{Int, Nothing} = nothing,
-       direction::Symbol = :column, mode::String = "1d",
-       node::Int = -1, forced_node::Bool = false,
-       priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-       args::Tuple = (), kwargs...)
-```
-
-Parallel version of Julia's built-in [`Base.reduce`](https://docs.julialang.org/en/v1/base/collections/#Base.reduce-Tuple{Any,%20Any}) function, applying the given binary associative operation `func` to reduce the provided `data` along the specified `direction`.
-
-The `data` argument can be either a `Vector` or a `Matrix`. The reduction operation depends on the input type and the values of `direction` and `mode`:
-
-- `Vector`
-
-  Reduces all elements of `data` to a single scalar. The `direction` and `mode` parameters do not affect the reduction.
-
-- `Matrix`
-
-  The `direction` parameter specifies the dimension along which the reduction is performed:
-
-  - `:column` (default): Reduces each column across its rows.
-
-  - `:row`: Reduces each row across its columns.
-
-  The `mode` parameter determines the reduction output structure:
-
-  - `"1d"` (default): Reduces each row or column to a single scalar, returning a `Vector` of reduced values.
-
-  - `"2d"`: Performs a two-stage reduction, first along the specified direction and then over the resulting `Vector`, returning a single scalar. This mode requires `data` to be a `Matrix`.
-
-Returns a scalar (e.g., `Int`, `Float64`) or a `Vector`, depending on the input type and the selected reduction mode.
-
-!!! note
-    The following examples illustrate the different reduction modes: `reduce(+, 1:3)` returns `6`, `reduce(+, [1 2 3; 4 5 6])` returns `[5, 7, 9]`, `reduce(+, [1 2 3; 4 5 6]; direction = :row)` returns `[6, 15]`, and `reduce(+, [1 2 3; 4 5 6]; mode = "2d")` returns `21`.
-
-```julia
-mapReduce(map_func::Function, reduce_func::Function, iterables...;
-          chunksize::Union{Int, Nothing} = nothing,
-          direction::Symbol = :column,
-          mode::String = "1d", node::Int = -1,
-          forced_node::Bool = false,
-          priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-          args::Tuple = (), kwargs...)
-```
-
-Parallel version of Julia's built-in [`Base.mapreduce`](https://docs.julialang.org/en/v1/base/collections/#Base.mapreduce-Tuple{Any,%20Any,%20Any}) function. Combines the parallel `map` and `reduce` operations into a single algorithmic skeleton. It applies `map_func` to the elements of the input iterable or to the corresponding elements of multiple input iterables, then reduces the resulting values using `reduce_func`.
-
-Returns the result of the reduction performed by `reduce_func` on the output elements of `map_func`.
-
-!!! note
-    For example, `mapReduce(f, g, [1, 2, 3])` computes `g(f(1), f(2), f(3))`.
-
-```julia
-filter(func::Function, iterables...;
-       chunksize::Union{Int, Nothing} = nothing,
-       node::Int = -1, forced_node::Bool = false,
-       priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-       args::Tuple = (), kwargs...)
-```
-
-Parallel version of Julia's built-in [`Base.filter`](https://docs.julialang.org/en/v1/base/collections/#Base.filter) function, applying `func` to each element of the provided `iterables` and returning a `Vector` containing the elements of the input iterables for which `func` returns `true`.
-
-!!! note
-    For example, `filter(iseven, 1:8)` returns `[2, 4, 6, 8]`.
-
-```julia
-mapPairs(func::Function, xs::AbstractVector, ys::AbstractVector;
-         chunksize::Union{Int, Nothing} = nothing,
-         node::Int = -1, forced_node::Bool = false,
-         priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-         args::Tuple = (), kwargs...)
-```
-
-Applies `func` in parallel to every pair of elements from `xs` and `ys`, covering their Cartesian product.
-
-Returns a `Matrix` of size `length(xs) × length(ys)`, where the entry at position `(i, j)` contains the result of applying `func` to `xs[i]` and `ys[j]`.
-
-!!! note
-    For example, `mapPairs(+, [1, 2], [10, 20])` returns `[11 21; 12 22]`.
-
-```julia
-mapPairsReduce(map_func::Function, reduce_func::Function,
-               xs::AbstractVector, ys::AbstractVector;
-               chunksize::Union{Int, Nothing} = nothing,
-               direction::Symbol = :column, mode::String = "1d",
-               node::Int = -1, forced_node::Bool = false,
-               priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-               args::Tuple = (), kwargs...)
-```
-
-Combines the parallel `mapPairs` and `reduce` operations into a single algorithmic skeleton. It applies `map_func` to every pair of elements in the Cartesian product of `xs` and `ys`, then reduces the resulting values using `reduce_func`.
-
-Returns the result of the reduction performed by `reduce_func`.
-
-!!! note
-    For example, `mapPairsReduce(f, g, [1, 2], [3, 4])` computes `g(f(1, 3), f(1, 4), f(2, 3), f(2, 4))`.
-
-```julia
-scan(func::Function, data::AbstractVector;
-     chunksize::Union{Int, Nothing} = nothing,
-     mode::String = "inclusive", identity::Union{Any, Nothing} = nothing,
-     node::Int = -1, forced_node::Bool = false,
-     priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
-     args::Tuple = (), kwargs...)
-```
-
-Computes the prefix scan of `data` in parallel using the specified associative binary operation `func`.
-
-The `identity` parameter specifies the identity element used for an exclusive scan. If `identity` is not specified, it defaults to `0`.
-
-The `mode` parameter determines the type of scan:
-
-- `"inclusive"` (default): Each output element includes the corresponding input element.
-
-- `"exclusive"`: Each output element excludes the corresponding input element. The scan starts with the value specified by `identity`.
-
-Returns a `Vector` containing the prefix scan results, with the same length as `data`.
-
-!!! note
-    For example, `scan(+, [1, 2, 3, 4], mode = "inclusive")` returns `[1, 3, 6, 10]`, whereas `scan(+, [1, 2, 3, 4], mode = "exclusive", identity = 0)` returns `[0, 1, 3, 6]`.
 
 ## Examples
 
