@@ -10,6 +10,9 @@ Initializes the `Torcalia` runtime and launches `func` as the primary applicatio
 
 ## Low-level Application Setup
 
+!!! warning
+    The following functions are used internally by `init(func)`, which calls them in this order, and they are documented for reference only. Applications should not call them directly.
+
 ```julia
 init()
 ```

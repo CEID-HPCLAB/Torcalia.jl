@@ -457,21 +457,21 @@ Thread 1 on node 0: Work input = 3, output = 9
 Thread 1 on node 0: Callback 2 -> Result = 9
 Thread 1 on node 1: Work input = 2, output = 4
 Thread 1 on node 1: Work input = 4, output = 16
-Thread 2 on node 0: Callback 1 -> Result = 4
-Thread 2 on node 0: Callback 1 -> Result = 16
+Thread 1 on node 0: Callback 1 -> Result = 4
+Thread 1 on node 0: Callback 1 -> Result = 16
 Task 1: 1² = 1.
 Task 2: 2² = 4.
 Task 3: 3² = 9.
 Task 4: 4² = 16.
 Torcalia [node 0]: created = 8, executed = 6, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
 Torcalia [node 1]: created = 0, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
-Torcalia [tasks]: average pending time = 0.179s, average execution time = 0.007s
+Torcalia [tasks]: average pending time = 0.087s, average execution time = 0.013s
 ```
 
 !!! note
-    By design, the manager thread of each MPI process is the thread with the highest ID. Since each process in this example is started with two threads, the manager thread has ID `2`.
+    By design, the manager thread of each MPI process is the thread with the highest ID. Since each process in this example is started with two threads, the manager thread has ID `2`, and it does not execute user code.
 
-    As the output shows, two callbacks are executed by the manager thread of `MPI rank 0`. This is the **only** case in which a manager thread executes user code. When a task is submitted on one rank but executed on another, its result is returned to the manager thread of the submitting rank. If the task has a synchronous callback (`async_callback = false`), the manager thread executes the callback immediately upon receiving the result. Since all tasks in this example are submitted on `rank 0`, the callbacks associated with the two tasks executed on `rank 1` are invoked by the manager thread of `rank 0`.
+    When a task is submitted on one rank but executed on another, its result is returned to the manager thread of the submitting rank. If the task has a synchronous callback (`async_callback = false`), the manager thread does not execute the callback itself, so that it keeps serving MPI messages. Instead, it enqueues the callback as a high-priority task on its own rank, where a worker thread executes it. The task is marked as completed once its callback has been executed. Since all tasks in this example are submitted on `rank 0`, the callbacks of the two tasks executed on `rank 1` are executed by worker thread `1` of `rank 0`.
 
 #### Reduction Operations
 
