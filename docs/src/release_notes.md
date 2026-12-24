@@ -1,0 +1,63 @@
+# Release Notes
+
+This page summarizes the changes of each release of `Torcalia`. The complete list of changes is available on the [releases page](https://github.com/CEID-HPCLAB/Torcalia.jl/releases) of the repository.
+
+## Unreleased
+
+- The tasks that the primary application task submits and does not wait for are now executed before the runtime shuts down. Previously, the tasks still queued on `MPI rank 0` were lost.
+- `wait` on a vector of tasks checks their completion in linear time. Previously, the check took quadratic time in the number of tasks, which dominated the cost of waiting for tens of thousands of tasks.
+- The average pending time is measured with the clock of the MPI process that submitted each task, so that it is also correct when MPI processes run on different machines.
+- An MPI process removed with `remove_worker` prints its statistics in the same format as at shutdown.
+- With multiple MPI processes and too few threads per process, `init` reports the problem instead of aborting when `Torcalia` is loaded.
+- The documentation is built with [Documenter.jl](https://github.com/JuliaDocs/Documenter.jl), and every public function and type has a docstring.
+
+## v0.3.0
+
+This release prepares `Torcalia` for the Julia General Registry and makes the runtime more robust.
+
+!!! danger "Breaking"
+    `map`, `filter`, `reduce`, and `get` are no longer exported, since their names coincide with functions of Julia's `Base` module. Call them with the module prefix, e.g., `Torcalia.map`.
+
+- An exception in a task or in the primary application task aborts all MPI processes with a diagnostic, instead of leaving the application hanging.
+- Thread configuration errors are reported by `init`, instead of aborting the Julia session when `Torcalia` is loaded.
+- Closures and anonymous functions received from other MPI processes can be executed as tasks.
+- Calls to the API before the runtime is launched report a clear error.
+- `result` waits for a task that has not completed yet, as `wait` does.
+- The logger of `Torcalia` passes the messages of the application and of other packages through unchanged.
+- The lock-free queue of [ConcurrentCollections.jl](https://github.com/JuliaConcurrent/ConcurrentCollections.jl) is included in `Torcalia`, which supports Julia `1.11` to `1.14`.
+
+## v0.2.0
+
+This release improves the performance and the memory usage of the runtime.
+
+!!! danger "Breaking"
+    `wait()` releases the runtime's references to the tasks it waited for. Consequently, `wait(; return_completed = true)` returns only the child tasks that completed since the previous call of `wait()` without `tasks` (see [Tasks and Futures](manual/tasks.md)).
+
+- Completed tasks are released once their parent has waited for them, so that long-running applications do not keep every task in memory.
+- A work-stealing request takes half of the stealable tasks of the victim, coarsest first, up to `TORCALIA_STEAL_MAX`, and victims are selected in a random order.
+- Task messages carry only the necessary entries of the task descriptors, and empty queues are polled without allocations or locks.
+- If the manager thread of an MPI process fails, all MPI processes are aborted.
+- Several race conditions that could leave idle worker threads sleeping while tasks were available were fixed.
+
+## v0.1.3
+
+- A `Future` passed as an argument to a task on another MPI process carries its arguments only when their types cannot contain other `Future` objects, which reduces the size of task messages.
+- `Torcalia` can be added to a Julia project directly from GitHub with `Pkg.add`.
+
+## v0.1.2
+
+- Interactive threads are rejected with a clear error message.
+- Under the `WRR` policy without weights, the runtime falls back to round-robin scheduling.
+- Skeletons wait only for the tasks that they submit, and `wait` returns as soon as the awaited tasks have completed.
+- Asynchronous callbacks receive the output of the task as a single argument, and synchronous callbacks of remote tasks are executed by worker threads.
+- Distribution policy symbols are parsed case-insensitively.
+
+## v0.1.1
+
+- An MPI-based test suite and GitHub Actions workflows for the tests and the examples were added.
+- Race conditions in the tracking of task dependencies and a deadlock between blocking MPI sends and garbage collection were fixed.
+- Workers spawned with `add_worker` inherit the Julia options, the project, and the arguments of the application.
+
+## v0.1.0
+
+First public release of `Torcalia`.

@@ -40,6 +40,92 @@ Torcalia.wait(::Torcalia.AsyncResult)
 Torcalia.get
 ```
 
+## Writing Task Functions
+
+Every MPI process runs the same script, so the functions, types, and global variables that the script defines at its top level exist on every process. A task function can be any such function, a function of a loaded package, or a closure. The following rules apply to all of them.
+
+### Arguments and Results
+
+When a task runs on the MPI process that submitted it, its arguments are passed by reference, as in an ordinary function call. When it runs on another process, its arguments are serialized and copied to that process, and its result is copied back. Consequently, changes that a task makes to its arguments are visible to the caller only in the first case:
+
+```julia
+import Torcalia as Torc
+
+function bump!(v::Vector{Int})
+  v[1] += 1
+  (Torc.node_id(), v[1])
+end
+
+function main()
+  v = [0]
+
+  for node in 0:Torc.num_nodes() - 1
+    task = Torc.submit(bump!, v; node = node)
+    Torc.wait(task)
+
+    println("bump! on node $(Torc.result(task)[1]) returned $(Torc.result(task)[2]); the caller sees v = $v")
+  end
+end
+
+Torc.init(main)
+```
+
+```console
+$ mpiexecjl -np 2 julia --project=<path/to/julia/environment> --threads 2,0 <path/to/script>.jl
+Torcalia: main starts
+bump! on node 0 returned 1; the caller sees v = [1]
+bump! on node 1 returned 2; the caller sees v = [1]
+Torcalia [node 0]: created = 2, executed = 1, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 1, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.086s, average execution time = 0.008s
+```
+
+Since the placement of a task depends on the scheduling policy, on work stealing, and on the number of MPI processes, a task function should **return** its output instead of modifying its arguments. The same applies to the variables captured by a closure, which are copied together with the closure. To share large arrays between tasks without copying them, see [MPI Shared-Memory Windows](shared_memory.md) and [Distributed Shared Memory](argodsm.md).
+
+### Global Variables
+
+Each MPI process has its own copy of the global variables of the script. A task that modifies a global variable changes the copy of the process on which it runs, which is not visible to the other processes. Use the results of tasks, rather than global variables, to collect values across processes.
+
+### Concurrency
+
+Tasks of the same MPI process run concurrently on different threads. If they update shared mutable state, such as a global variable or an argument that several tasks share, the updates must be protected with a lock or performed with atomic operations, as in [Reduction Operations](#Reduction-Operations).
+
+A task must never *busy-wait* for another task, e.g., by spinning until a flag is set. The waiting task would occupy a worker thread that could otherwise execute the task it waits for, which can deadlock the application. Use `wait`, which executes other tasks while the awaited ones are pending.
+
+### Errors
+
+If a task throws an exception, `Torcalia` reports the exception and the stack trace of the failed task, and it aborts all MPI processes, so that the application does not hang. The same applies to the primary application task. For example, the following program fails in the third task:
+
+```julia
+import Torcalia as Torc
+
+fails(x::Int) = x == 3 ? error("bad input: $x") : x
+
+function main()
+  tasks = [Torc.submit(fails, i) for i in 1:4]
+
+  Torc.wait(tasks)
+end
+
+Torc.init(main)
+```
+
+```console
+$ mpiexecjl -np 2 julia --project=<path/to/julia/environment> --threads 2,0 <path/to/script>.jl
+Torcalia: main starts
+2026-12-23 21:23:25.077 [runtime.logger ERROR] Torcalia: a task (function `fails`) failed on MPI process 0; aborting all MPI processes
+bad input: 3
+Stacktrace:
+  [1] error(s::String)
+    @ Base ./error.jl:44
+  [2] fails(x::Int64)
+    @ Main /path/to/script.jl:3
+  ⋮
+Abort(1) on node 0 (rank 0 in comm 496): application called MPI_Abort(comm=0x84000002, 1) - process 0
+```
+
+Errors that the application expects and can recover from should therefore be caught inside the task function, which can return a value that signals the failure to the caller.
+
 ## Examples
 
 ### Submit and Wait

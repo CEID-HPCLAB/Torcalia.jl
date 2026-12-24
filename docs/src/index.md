@@ -53,6 +53,14 @@ Overall, `Torcalia` aims to extend Julia's HPC ecosystem by providing a **portab
 
     `Torcalia` combines the core principles of `TORC` with the programmability of `torcpy` while introducing a set of new features, including parallel algorithmic skeletons, task prioritization, dynamic worker management, and software-based DSM support, providing a robust AMT runtime system for Julia that can be adopted across a broad range of large-scale workloads.
 
+## Where to Go Next
+
+- To install `Torcalia` and run a first program, see [Installation](getting_started/installation.md) and [First Steps](getting_started/first_steps.md).
+- To learn the features of `Torcalia`, start with [Tasks and Futures](manual/tasks.md) and continue with the other pages of the Manual.
+- To write efficient applications, see [Performance Tips](performance.md).
+- If something does not work as expected, see [Troubleshooting](troubleshooting.md).
+- To look up a function or type, see the [API Reference](reference.md).
+
 ## Planned Features
 
 - ✅ Improve the API documentation

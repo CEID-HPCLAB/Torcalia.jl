@@ -30,7 +30,11 @@ makedocs(;
             "Distributed Shared Memory" => "manual/argodsm.md",
             "Dynamic Worker Management" => "manual/workers.md",
             "Configuration" => "manual/configuration.md",
+            "Runtime Statistics" => "manual/statistics.md",
         ],
+        "Example Gallery" => "examples.md",
+        "Performance Tips" => "performance.md",
+        "Troubleshooting" => "troubleshooting.md",
         "Explanation" => [
             "Software Architecture" => "explanation/architecture.md",
         ],
@@ -38,6 +42,7 @@ makedocs(;
         "Developer Guide" => [
             "Testing" => "developer/testing.md",
         ],
+        "Release Notes" => "release_notes.md",
         "Citation" => "citation.md",
     ],
     checkdocs = :exports,
