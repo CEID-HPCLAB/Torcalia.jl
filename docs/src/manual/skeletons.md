@@ -159,6 +159,8 @@ function main()
   results = Torc.starmap(work, data; chunksize = chunksize, args = (a, b))
 
   @assert results == [(x + y + a) * b for (x, y) in data]
+
+  println("Resulting vector: $results.")
 end
 
 Torc.init(main)
