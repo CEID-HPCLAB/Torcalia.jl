@@ -34,10 +34,8 @@ For questions, bug reports, or other inquiries, please open a [GitHub issue](htt
 
 [2] J. Schuchart et al. [A Survey of Distributed Asynchronous Many-Task Models and Their Applications](https://dl.acm.org/doi/10.1145/3840389). *ACM Computing Surveys*, 58(16), Article 409, 38 pages, Sept. 2026.
 
-[3] S. Byrne, L. C. Wilcox, and V. Churavy. [MPI.jl: Julia bindings for the Message Passing Interface](https://proceedings.juliacon.org/papers/10.21105/jcon.00068). In *Proceedings of the Julia Conference (JuliaCon)*, 1(1):68, Jul. 2021.
+[3] P. Hadjidoukas, E. Lappas, and V. Dimakopoulos. [A Runtime Library for Platform-Independent Task Parallelism](https://ieeexplore.ieee.org/document/6169554). In *Proceedings of the 20th Euromicro International Conference on Parallel, Distributed and Network-Based Processing (PDP)*, 229–236, Feb. 2012.
 
-[4] P. Hadjidoukas, E. Lappas, and V. Dimakopoulos. [A Runtime Library for Platform-Independent Task Parallelism](https://ieeexplore.ieee.org/document/6169554). In *Proceedings of the 20th Euromicro International Conference on Parallel, Distributed and Network-Based Processing (PDP)*, 229–236, Feb. 2012.
+[4] P. Hadjidoukas et al. [torcpy: Supporting task parallelism in Python](https://www.sciencedirect.com/science/article/pii/S2352711020300091). *SoftwareX*, 12, Dec. 2020.
 
-[5] P. Hadjidoukas et al. [torcpy: Supporting task parallelism in Python](https://www.sciencedirect.com/science/article/pii/S2352711020300091). *SoftwareX*, 12, Dec. 2020.
-
-[6] S. Kaxiras et al. [Turning Centralized Coherence and Distributed Critical-Section Execution on their Head: A New Approach for Scalable Distributed Shared Memory](https://dl.acm.org/doi/10.1145/2749246.2749250). In *Proceedings of the 24th International Symposium on High-Performance Parallel and Distributed Computing (HPDC '15)*, 3–14, Jun. 2015.
+[5] S. Kaxiras et al. [Turning Centralized Coherence and Distributed Critical-Section Execution on their Head: A New Approach for Scalable Distributed Shared Memory](https://dl.acm.org/doi/10.1145/2749246.2749250). In *Proceedings of the 24th International Symposium on High-Performance Parallel and Distributed Computing (HPDC '15)*, 3–14, Jun. 2015.

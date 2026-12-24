@@ -24,10 +24,10 @@ A `Torcalia`-based application consists of multiple MPI processes ❶ running on
 !!! warning
     If the manager thread of an MPI process fails with an error, the process reports the error and aborts all MPI processes, so that the application terminates with a diagnostic instead of waiting indefinitely for messages that will never be served.
 
-Using MPI-2 dynamic process management routines, the number of MPI processes can be **dynamically adjusted** at runtime (see [Dynamic Worker Management](api.md#Dynamic-Worker-Management)), which is particularly useful for workloads with time-varying computational demands. Moreover, tasks can be spawned at multiple parallelism levels from any participating MPI process, enabling **nested parallelism** (see [Nested Parallelism](examples.md#Nested-Parallelism)).
+Using MPI-2 dynamic process management routines, the number of MPI processes can be **dynamically adjusted** at runtime (see [Dynamic Worker Management](../manual/workers.md)), which is particularly useful for workloads with time-varying computational demands. Moreover, tasks can be spawned at multiple parallelism levels from any participating MPI process, enabling **nested parallelism** (see [Nested Parallelism](../manual/nested.md)).
 
 !!! info "Important"
-    In addition to task-based execution, `Torcalia` supports MPI's **SPMD** programming model allowing direct integration of MPI code (see [MPI Interoperability](examples.md#MPI-Interoperability)). This enables existing MPI-based applications to incorporate task-based parallelism without modifying their established communication code, addressing a key barrier to adopting AMT runtimes in legacy HPC codebases.
+    In addition to task-based execution, `Torcalia` supports MPI's **SPMD** programming model allowing direct integration of MPI code (see [MPI Interoperability](../manual/spmd.md#MPI-Interoperability)). This enables existing MPI-based applications to incorporate task-based parallelism without modifying their established communication code, addressing a key barrier to adopting AMT runtimes in legacy HPC codebases.
 
 !!! note
     In pure multithreaded mode, all threads participate in task execution, and communication takes place exclusively through shared memory. Consequently, no dedicated manager thread is required.
@@ -37,7 +37,7 @@ Using MPI-2 dynamic process management routines, the number of MPI processes can
 
 ## Task Scheduling
 
-Upon task submission, a scheduling policy determines the MPI rank to which each task is assigned (see [Task Scheduling Policies](examples.md#Task-Scheduling-Policies)). Multiple policies are provided, including *round-robin* and *weighted round-robin*. User-defined policies are also supported, allowing application-specific knowledge to be incorporated into runtime decisions.
+Upon task submission, a scheduling policy determines the MPI rank to which each task is assigned (see [Task Scheduling Policies](../manual/scheduling.md#Task-Scheduling-Policies)). Multiple policies are provided, including *round-robin* and *weighted round-robin*. User-defined policies are also supported, allowing application-specific knowledge to be incorporated into runtime decisions.
 
 Each MPI rank maintains *hierarchical task queues* ❹, into which the assigned ready-to-run tasks are placed according to their priority and spawning level.
 
@@ -55,7 +55,7 @@ Beyond *work sharing*, `Torcalia` also employs a *work stealing* mechanism that 
 Specifically, an idle worker thread first attempts to retrieve work from its local workpile. If no tasks are available locally, it issues a synchronous task stealing request to the manager thread of another MPI process, starting from a randomly chosen rank so that idle workers on different processes do not all query the same process first. The victim hands out half of the tasks available for stealing (at least one, and at most `TORCALIA_STEAL_MAX`), starting from the coarsest ones, i.e., those spawned at the outermost nesting levels, which carry the most work. The thief executes the first stolen task immediately and queues the rest locally, where they can be picked up by the other worker threads of its process. If the request yields no work, the worker proceeds to the next rank and repeats the process until pending tasks are obtained or all MPI ranks have been queried.
 
 !!! info "Important"
-    This *work-first, help-then* policy provides adaptive load balancing, minimizing processor idle time even for highly irregular workloads (see [Work Stealing](examples.md#Work-Stealing)).
+    This *work-first, help-then* policy provides adaptive load balancing, minimizing processor idle time even for highly irregular workloads (see [Work Stealing](../manual/scheduling.md#Work-Stealing)).
 
 ## Distributed Shared Memory (DSM)
 
@@ -64,9 +64,9 @@ Specifically, an idle worker thread first attempts to retrieve work from its loc
 !!! note
     DSM systems provide coherent global address spaces across distributed memory environments, extending the shared-memory programming model beyond the scale of single-node systems. PDSM is a common approach to S-DSM that implements the shared memory abstraction through the virtual memory system.
 
-Users only need to explicitly allocate the corresponding shared memory regions through the `pdsm_alloc` function, available on the `ArgoDSM` branch (see [ArgoDSM](argodsm.md)). The runtime transparently manages the underlying communication and synchronization using the primitives provided by `ArgoDSM`, allowing the allocated data to be accessed within tasks as in shared-memory programming.
+Users only need to explicitly allocate the corresponding shared memory regions through the `pdsm_alloc` function, available on the `ArgoDSM` branch (see [Distributed Shared Memory](../manual/argodsm.md)). The runtime transparently manages the underlying communication and synchronization using the primitives provided by `ArgoDSM`, allowing the allocated data to be accessed within tasks as in shared-memory programming.
 
-Beyond PDSM, `Torcalia` also supports the *MPI shared memory* paradigm, enabling processes within a shared memory island to directly map memory regions into a global shared address space. Shared-memory windows are allocated through the `shw_alloc` function, while the underlying MPI-3 RMA operations are handled internally by the runtime (see [MPI Shared-Memory Windows](examples.md#MPI-Shared-Memory-Windows)).
+Beyond PDSM, `Torcalia` also supports the *MPI shared memory* paradigm, enabling processes within a shared memory island to directly map memory regions into a global shared address space. Shared-memory windows are allocated through the `shw_alloc` function, while the underlying MPI-3 RMA operations are handled internally by the runtime (see [MPI Shared-Memory Windows](../manual/shared_memory.md)).
 
 !!! info "Important"
     This paradigm can reduce memory consumption by avoiding data replication across tasks running on different MPI processes.
@@ -78,7 +78,7 @@ Beyond PDSM, `Torcalia` also supports the *MPI shared memory* paradigm, enabling
 !!! note
     Algorithmic skeletons are generic, high-level programming constructs that abstract common data-parallel computation patterns. Derived from higher-order functions, they can be parameterized with application-specific sequential code while their parallel orchestration is encapsulated by a runtime system. By composing skeletons, users can build structured, high-level specifications of complex parallel workflows.
 
-Each skeleton is exposed as a function that typically takes two main arguments: one or more iterable objects containing the input data and a user-defined function specifying the operation to be applied to them (see [Algorithmic Skeletons](examples.md#Algorithmic-Skeletons)). Internally, the runtime system decomposes the underlying computation pattern into a set of asynchronous tasks and transparently orchestrates their parallel execution.
+Each skeleton is exposed as a function that typically takes two main arguments: one or more iterable objects containing the input data and a user-defined function specifying the operation to be applied to them (see [Algorithmic Skeletons](../manual/skeletons.md)). Internally, the runtime system decomposes the underlying computation pattern into a set of asynchronous tasks and transparently orchestrates their parallel execution.
 
 !!! info "Important"
     In `Torcalia`, algorithmic skeletons can be composed sequentially, by passing the output of one skeleton as input to another, or hierarchically, by nesting one skeleton within another.

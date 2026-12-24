@@ -3,7 +3,7 @@
 ## Installation
 
 !!! warning
-    The `main` branch of the `Torcalia.jl` repository does not include [ArgoDSM](https://github.com/etascale/argodsm) integration. To use `Torcalia` with DSM support provided by `ArgoDSM`, clone the [*`ArgoDSM`*](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM) branch instead (`git clone -b ArgoDSM https://github.com/CEID-HPCLAB/Torcalia.jl.git`) and install the dependencies as described in [Dependencies](getting_started.md#Dependencies).
+    The `main` branch of the `Torcalia.jl` repository does not include [ArgoDSM](https://github.com/etascale/argodsm) integration. To use `Torcalia` with DSM support provided by `ArgoDSM`, clone the [*`ArgoDSM`*](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM) branch instead (`git clone -b ArgoDSM https://github.com/CEID-HPCLAB/Torcalia.jl.git`) and install the dependencies as described in [Dependencies](../getting_started/installation.md#Dependencies).
 
 Building `ArgoDSM` requires `git`, `CMake`, a C/C++ compiler and the `libnuma` development files. On Debian/Ubuntu, they can be installed with:
 ```bash
