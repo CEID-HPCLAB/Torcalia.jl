@@ -1827,8 +1827,20 @@ function _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Unio
     end
 
     # A task is considered completed once its state is set to `completed`, regardless of which task submitted it
+    # A completed task stays completed, so the scan resumes from the first task not yet seen completed: checking the
+    # condition before each task that the waiting thread executes would otherwise cost quadratic time in `length(tasks)`
+    next_pending = Ref(1)
+
     _all_completed() = lock(completed_tasks_lock) do
-        all(task -> task.desc[:state] == completed, tasks)
+        i = next_pending[]
+
+        while i <= length(tasks) && tasks[i].desc[:state] == completed
+            i += 1
+        end
+
+        next_pending[] = i
+
+        i > length(tasks)
     end
 
     me = _torcalia_tls_get_id()
