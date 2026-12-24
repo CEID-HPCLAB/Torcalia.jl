@@ -2,13 +2,16 @@
 
 This page summarizes the changes of each release of `Torcalia`. The complete list of changes is available on the [releases page](https://github.com/CEID-HPCLAB/Torcalia.jl/releases) of the repository.
 
-## Unreleased
+## v1.0.0
+
+This release marks `Torcalia` as stable: from now on, changes follow [semantic versioning](https://semver.org/), and breaking changes are made only in major releases. It is the first release registered in the Julia General Registry.
 
 - The tasks that the primary application task submits and does not wait for are now executed before the runtime shuts down. Previously, the tasks still queued on `MPI rank 0` were lost.
 - `wait` on a vector of tasks checks their completion in linear time. Previously, the check took quadratic time in the number of tasks, which dominated the cost of waiting for tens of thousands of tasks.
 - The average pending time is measured with the clock of the MPI process that submitted each task, so that it is also correct when MPI processes run on different machines.
 - An MPI process removed with `remove_worker` prints its statistics in the same format as at shutdown.
 - With multiple MPI processes and too few threads per process, `init` reports the problem instead of aborting when `Torcalia` is loaded.
+- The package directory has a README of its own, which describes the package and its relation to the repository.
 - The documentation is built with [Documenter.jl](https://github.com/JuliaDocs/Documenter.jl), and every public function and type has a docstring.
 
 ## v0.3.0

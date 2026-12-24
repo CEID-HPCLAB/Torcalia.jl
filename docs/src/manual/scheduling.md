@@ -32,7 +32,7 @@ Torcalia.is_stealing_enabled
 
 ### Task Scheduling Policies
 
-In the current release (`v0.3.0`), `Torcalia` supports **four** task scheduling policies:
+In the current release (`v1.0.0`), `Torcalia` supports **four** task scheduling policies:
 
 - **Round-Robin (default)**: Tasks are distributed across MPI processes in a cyclic manner. For example, with `8` tasks and `2` MPI processes, each running `2` worker threads, tasks `1`, `2`, `5`, and `6` are assigned to `MPI rank 0`, while tasks `3`, `4`, `7`, and `8` are assigned to `MPI rank 1`.
 
