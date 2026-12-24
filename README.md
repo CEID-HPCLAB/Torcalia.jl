@@ -642,6 +642,10 @@ Additional routines are provided for engine setup, querying the runtime environm
 
   Initializes the `ArgoDSM` system. The `memory` argument specifies the amount of memory allocated to `ArgoDSM`, while `cache` determines the amount of memory allocated to its cache. Both arguments are specified in bytes.
 
+
+> [!NOTE]
+> `argo_init` is available only on the [`ArgoDSM`](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM) branch.
+
 > [!WARNING]
 > The `argo_init` function must be called before initializing the `Torcalia` runtime to enable DSM support in the `Torcalia` environment. If DSM functionality is not required, this initialization step can be omitted.
 
@@ -2573,6 +2577,9 @@ Torcalia [tasks]: average pending time = 0.069s, average execution time = 0.021s
 ```
 
 ### Distributed Shared Memory (ArgoDSM)
+
+> [!NOTE]
+> The functions of this section are available only on the [`ArgoDSM`](https://github.com/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM) branch.
 
 The following example illustrates how the DSM abstraction can be used in `Torcalia` through the `ArgoDSM` system. 
 
