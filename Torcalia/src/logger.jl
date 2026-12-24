@@ -91,9 +91,9 @@ end
 """
     set_logger_level(level::LogLevel)
 
-Sets the minimum logging level for the Torcalia runtime environment.
-
-The `level` argument can be `Logging.Debug`, `Logging.Info`, `Logging.Warn`, or `Logging.Error`.
+Sets the minimum severity level for the `Torcalia` logger. Supported levels are `Debug`, `Info`, `Warn`, and `Error`
+(default: `Debug`). The level applies only to the messages of `Torcalia`. Messages of the application and of other
+packages are not affected.
 """
 set_logger_level(level::LogLevel) = (current_logger().min_level = level)
 
