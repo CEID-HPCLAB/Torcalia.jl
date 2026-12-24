@@ -1433,7 +1433,11 @@ Kept out of `_manager_loop` on purpose (`@noinline`): `_manager_loop` never retu
 
     native_task[:out] = msg[:out]
 
-    native_task[:start_t] = msg[:start_t]; native_task[:end_t] = msg[:end_t]
+    # The timestamps of `msg` come from the clock of the MPI process that executed the task, which may run on another
+    # machine, with a clock that starts at a different time: keep the duration of the execution, and place its end
+    # at the arrival of the result, so that the pending time is measured with the clock of the current process
+    exec_t = msg[:end_t] - msg[:start_t]
+    native_task[:end_t] = time_ns(); native_task[:start_t] = native_task[:end_t] - exec_t
 
     _child_completed!(native_task[:parent], native_task)
 
