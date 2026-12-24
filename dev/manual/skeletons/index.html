@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Algorithmic Skeletons · Torcalia.jl</title><meta name="title" content="Algorithmic Skeletons · Torcalia.jl"/><meta property="og:title" content="Algorithmic Skeletons · Torcalia.jl"/><meta property="twitter:title" content="Algorithmic Skeletons · Torcalia.jl"/><meta name="description" content="Documentation for Torcalia.jl."/><meta property="og:description" content="Documentation for Torcalia.jl."/><meta property="twitter:description" content="Documentation for Torcalia.jl."/><meta property="og:url" content="https://ceid-hpclab.github.io/Torcalia.jl/manual/skeletons/"/><meta property="twitter:url" content="https://ceid-hpclab.github.io/Torcalia.jl/manual/skeletons/"/><link rel="canonical" href="https://ceid-hpclab.github.io/Torcalia.jl/manual/skeletons/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script><link href="../../assets/torcalia.css" rel="stylesheet" type="text/css"/></head><body><div id="documenter"><nav class="docs-sidebar"><a class="docs-logo" href="../../"><img class="docs-light-only" src="../../assets/logo.gif" alt="Torcalia.jl logo"/><img class="docs-dark-only" src="../../assets/logo-dark.gif" alt="Torcalia.jl logo"/></a><div class="docs-package-name"><span class="docs-autofit"><a href="../../">Torcalia.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Getting Started</span><ul><li><a class="tocitem" href="../../getting_started/installation/">Installation</a></li><li><a class="tocitem" href="../../getting_started/first_steps/">First Steps</a></li></ul></li><li><span class="tocitem">Manual</span><ul><li><a class="tocitem" href="../runtime/">Runtime Engine</a></li><li><a class="tocitem" href="../tasks/">Tasks and Futures</a></li><li><a class="tocitem" href="../scheduling/">Task Scheduling</a></li><li><a class="tocitem" href="../nested/">Nested Parallelism</a></li><li class="is-active"><a class="tocitem" href>Algorithmic Skeletons</a><ul class="internal"><li><a class="tocitem" href="#Examples"><span>Examples</span></a></li></ul></li><li><a class="tocitem" href="../spmd/">SPMD and MPI Interoperability</a></li><li><a class="tocitem" href="../shared_memory/">MPI Shared-Memory Windows</a></li><li><a class="tocitem" href="../argodsm/">Distributed Shared Memory</a></li><li><a class="tocitem" href="../workers/">Dynamic Worker Management</a></li><li><a class="tocitem" href="../configuration/">Configuration</a></li></ul></li><li><span class="tocitem">Explanation</span><ul><li><a class="tocitem" href="../../explanation/architecture/">Software Architecture</a></li></ul></li><li><span class="tocitem">Developer Guide</span><ul><li><a class="tocitem" href="../../developer/testing/">Testing</a></li></ul></li><li><a class="tocitem" href="../../citation/">Citation</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Manual</a></li><li class="is-active"><a href>Algorithmic Skeletons</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Algorithmic Skeletons</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/docs/src/manual/skeletons.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Algorithmic-Skeletons"><a class="docs-heading-anchor" href="#Algorithmic-Skeletons">Algorithmic Skeletons</a><a id="Algorithmic-Skeletons-1"></a><a class="docs-heading-anchor-permalink" href="#Algorithmic-Skeletons" title="Permalink"></a></h1><div class="admonition is-info" id="Note-1f383feb80e4f84d"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-1f383feb80e4f84d" title="Permalink"></a></header><div class="admonition-body"><p>The skeletons <code>map</code>, <code>filter</code>, and <code>reduce</code>, as well as <code>get</code> for asynchronous skeletons, are not exported, since their names coincide with functions of Julia&#39;s <code>Base</code> module. Call them with the module prefix, e.g., <code>Torcalia.map(...)</code>, or <code>Torc.map(...)</code> after <code>import Torcalia as Torc</code>.</p></div></div><pre><code class="language-julia hljs">map(func::Function, iterables...;
+    chunksize::Union{Int, Nothing} = nothing,
+    node::Int = -1, forced_node::Bool = false,
+    priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+    args::Tuple = (), kwargs...)</code></pre><p>Parallel version of Julia&#39;s built-in <a href="https://docs.julialang.org/en/v1/base/collections/#Base.map"><code>Base.map</code></a> function, applying <code>func</code> to each element of the input iterable or to the corresponding elements of multiple input iterables.</p><p>The <code>args</code> and <code>kwargs</code> parameters specify additional positional and keyword arguments, respectively, passed to <code>func</code> on each invocation.</p><p>Returns a <code>Vector</code> containing the results of applying <code>func</code> to the input iterables.</p><div class="admonition is-info" id="Note-335946c71f9be01d"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-335946c71f9be01d" title="Permalink"></a></header><div class="admonition-body"><p>When multiple iterables are provided, <code>func</code> is applied to corresponding elements from each iterable, following the behavior of <code>Base.map</code>. For example, <code>map(f, [1, 2], [3, 4])</code> returns <code>[f(1, 3), f(2, 4)]</code>.</p></div></div><ul><li><p><code>chunksize</code>: Specifies the number of elements processed by each task. If <code>chunksize</code> is not specified, the AMT runtime automatically determines the chunk size based on the number of available workers.</p></li><li><p><code>node</code>: Specifies the MPI rank to which the spawned tasks are assigned. If <code>node</code> is <code>-1</code> (the default), task placement is determined by the runtime&#39;s scheduling policy. Otherwise, all tasks are assigned to worker threads on the specified MPI process.</p></li><li><p><code>forced_node</code>: Determines whether tasks are pinned to the specified MPI process. If <code>true</code>, tasks remain assigned to that process and cannot be stolen by worker threads on other MPI processes. If <code>false</code> (the default), tasks may be stolen by workers on other MPI processes when work stealing is enabled.</p></li><li><p><code>priority</code>: Specifies the priority level of the tasks. Supported values are <code>TaskPriority.low</code> (the default), <code>TaskPriority.medium</code>, and <code>TaskPriority.high</code>.</p></li></ul><div class="admonition is-info" id="Note-5618975d3a816a18"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-5618975d3a816a18" title="Permalink"></a></header><div class="admonition-body"><p>For brevity, arguments that are documented in the <code>map</code> skeleton section and have the same functionality across the remaining algorithmic skeletons are not described again.</p></div></div><pre><code class="language-julia hljs">starmap(func::Function, iterable;
+        chunksize::Union{Int, Nothing} = nothing,
+        node::Int = -1, forced_node::Bool = false,
+        priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+        args::Tuple = (), kwargs...)</code></pre><p>Parallel version of Python&#39;s <a href="https://docs.python.org/3/library/itertools.html#itertools.starmap"><code>itertools.starmap</code></a>, applying <code>func</code> to each element of the provided <code>iterable</code>, unpacking the elements of the iterable as separate arguments to <code>func</code>.</p><p>Returns a <code>Vector</code> containing the results of applying <code>func</code> to the elements of <code>iterable</code>.</p><div class="admonition is-info" id="Note-8a72aaa03cf9e932"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-8a72aaa03cf9e932" title="Permalink"></a></header><div class="admonition-body"><p>Unlike <code>map</code>, which passes each element of the iterable to <code>func</code> as a single argument, <code>starmap</code> unpacks each element and passes its components as separate arguments. For example,</p><p><code>map(f, [(1, 2), (3, 4)])</code> returns <code>[f((1, 2)), f((3, 4))]</code>, whereas <code>starmap(f, [(1, 2), (3, 4)])</code> returns <code>[f(1, 2), f(3, 4)]</code>.</p></div></div><pre><code class="language-julia hljs">map_async(func::Function, iterables...;
+          chunksize::Union{Int, Nothing} = nothing,
+          node::Int = -1, forced_node::Bool = false,
+          priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+          callback = nothing, args::Tuple = (), kwargs...)</code></pre><p>Asynchronous version of <code>map</code>, applying <code>func</code> to each element of the input iterable or to the corresponding elements of multiple input iterables in parallel.</p><p>Returns an <code>AsyncResult</code> object that can be used to check the completion status of the tasks and retrieve their results.</p><p>The optional <code>callback</code> parameter specifies a function that is invoked once all tasks have completed. The callback receives the collected results as its argument.</p><div class="admonition is-info" id="Important-888a7bc66c0f9be6"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-888a7bc66c0f9be6" title="Permalink"></a></header><div class="admonition-body"><p>Unlike <code>map</code>, which blocks until all spawned tasks have completed, <code>map_async</code> returns immediately with an <code>AsyncResult</code> object, allowing the calling thread to continue execution while the tasks run in the background.</p></div></div><pre><code class="language-julia hljs">starmap_async(func::Function, iterable;
+              chunksize::Union{Int, Nothing} = nothing,
+              node::Int = -1, forced_node::Bool = false,
+              priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+              callback = nothing, args::Tuple = (), kwargs...)</code></pre><p>Asynchronous version of <code>starmap</code>, applying <code>func</code> to each element of the provided <code>iterable</code> in parallel, unpacking the elements of the iterable as separate arguments to <code>func</code>.</p><p>Returns an <code>AsyncResult</code> object that can be used to check the completion status of the tasks and retrieve their results.</p><p>The optional <code>callback</code> parameter specifies a function that is invoked once all tasks have completed. The callback receives the collected results as its argument.</p><div class="admonition is-info" id="Important-a6e2da424293b98b"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-a6e2da424293b98b" title="Permalink"></a></header><div class="admonition-body"><p>Unlike <code>starmap</code>, which blocks until all spawned tasks have completed, <code>starmap_async</code> returns immediately with an <code>AsyncResult</code> object, allowing the calling thread to continue execution while the tasks run in the background.</p></div></div><pre><code class="language-julia hljs">reduce(func::Function, data::AbstractArray;
+       chunksize::Union{Int, Nothing} = nothing,
+       direction::Symbol = :column, mode::String = &quot;1d&quot;,
+       node::Int = -1, forced_node::Bool = false,
+       priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+       args::Tuple = (), kwargs...)</code></pre><p>Parallel version of Julia&#39;s built-in <a href="https://docs.julialang.org/en/v1/base/collections/#Base.reduce-Tuple{Any,%20Any}"><code>Base.reduce</code></a> function, applying the given binary associative operation <code>func</code> to reduce the provided <code>data</code> along the specified <code>direction</code>.</p><p>The <code>data</code> argument can be either a <code>Vector</code> or a <code>Matrix</code>. The reduction operation depends on the input type and the values of <code>direction</code> and <code>mode</code>:</p><ul><li><p><code>Vector</code></p><p>Reduces all elements of <code>data</code> to a single scalar. The <code>direction</code> and <code>mode</code> parameters do not affect the reduction.</p></li><li><p><code>Matrix</code></p><p>The <code>direction</code> parameter specifies the dimension along which the reduction is performed:</p><ul><li><p><code>:column</code> (default): Reduces each column across its rows.</p></li><li><p><code>:row</code>: Reduces each row across its columns.</p></li></ul><p>The <code>mode</code> parameter determines the reduction output structure:</p><ul><li><p><code>&quot;1d&quot;</code> (default): Reduces each row or column to a single scalar, returning a <code>Vector</code> of reduced values.</p></li><li><p><code>&quot;2d&quot;</code>: Performs a two-stage reduction, first along the specified direction and then over the resulting <code>Vector</code>, returning a single scalar. This mode requires <code>data</code> to be a <code>Matrix</code>.</p></li></ul></li></ul><p>Returns a scalar (e.g., <code>Int</code>, <code>Float64</code>) or a <code>Vector</code>, depending on the input type and the selected reduction mode.</p><div class="admonition is-info" id="Note-104cddc5b5310f2e"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-104cddc5b5310f2e" title="Permalink"></a></header><div class="admonition-body"><p>The following examples illustrate the different reduction modes: <code>reduce(+, 1:3)</code> returns <code>6</code>, <code>reduce(+, [1 2 3; 4 5 6])</code> returns <code>[5, 7, 9]</code>, <code>reduce(+, [1 2 3; 4 5 6]; direction = :row)</code> returns <code>[6, 15]</code>, and <code>reduce(+, [1 2 3; 4 5 6]; mode = &quot;2d&quot;)</code> returns <code>21</code>.</p></div></div><pre><code class="language-julia hljs">mapReduce(map_func::Function, reduce_func::Function, iterables...;
+          chunksize::Union{Int, Nothing} = nothing,
+          direction::Symbol = :column,
+          mode::String = &quot;1d&quot;, node::Int = -1,
+          forced_node::Bool = false,
+          priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+          args::Tuple = (), kwargs...)</code></pre><p>Parallel version of Julia&#39;s built-in <a href="https://docs.julialang.org/en/v1/base/collections/#Base.mapreduce-Tuple{Any,%20Any,%20Any}"><code>Base.mapreduce</code></a> function. Combines the parallel <code>map</code> and <code>reduce</code> operations into a single algorithmic skeleton. It applies <code>map_func</code> to the elements of the input iterable or to the corresponding elements of multiple input iterables, then reduces the resulting values using <code>reduce_func</code>.</p><p>Returns the result of the reduction performed by <code>reduce_func</code> on the output elements of <code>map_func</code>.</p><div class="admonition is-info" id="Note-219d6ec79ea283ff"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-219d6ec79ea283ff" title="Permalink"></a></header><div class="admonition-body"><p>For example, <code>mapReduce(f, g, [1, 2, 3])</code> computes <code>g(f(1), f(2), f(3))</code>.</p></div></div><pre><code class="language-julia hljs">filter(func::Function, iterables...;
+       chunksize::Union{Int, Nothing} = nothing,
+       node::Int = -1, forced_node::Bool = false,
+       priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+       args::Tuple = (), kwargs...)</code></pre><p>Parallel version of Julia&#39;s built-in <a href="https://docs.julialang.org/en/v1/base/collections/#Base.filter"><code>Base.filter</code></a> function, applying <code>func</code> to each element of the provided <code>iterables</code> and returning a <code>Vector</code> containing the elements of the input iterables for which <code>func</code> returns <code>true</code>.</p><div class="admonition is-info" id="Note-1cc2afe8dd126894"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-1cc2afe8dd126894" title="Permalink"></a></header><div class="admonition-body"><p>For example, <code>filter(iseven, 1:8)</code> returns <code>[2, 4, 6, 8]</code>.</p></div></div><pre><code class="language-julia hljs">mapPairs(func::Function, xs::AbstractVector, ys::AbstractVector;
+         chunksize::Union{Int, Nothing} = nothing,
+         node::Int = -1, forced_node::Bool = false,
+         priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+         args::Tuple = (), kwargs...)</code></pre><p>Applies <code>func</code> in parallel to every pair of elements from <code>xs</code> and <code>ys</code>, covering their Cartesian product.</p><p>Returns a <code>Matrix</code> of size <code>length(xs) × length(ys)</code>, where the entry at position <code>(i, j)</code> contains the result of applying <code>func</code> to <code>xs[i]</code> and <code>ys[j]</code>.</p><div class="admonition is-info" id="Note-faca4b32a46a2052"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-faca4b32a46a2052" title="Permalink"></a></header><div class="admonition-body"><p>For example, <code>mapPairs(+, [1, 2], [10, 20])</code> returns <code>[11 21; 12 22]</code>.</p></div></div><pre><code class="language-julia hljs">mapPairsReduce(map_func::Function, reduce_func::Function,
+               xs::AbstractVector, ys::AbstractVector;
+               chunksize::Union{Int, Nothing} = nothing,
+               direction::Symbol = :column, mode::String = &quot;1d&quot;,
+               node::Int = -1, forced_node::Bool = false,
+               priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+               args::Tuple = (), kwargs...)</code></pre><p>Combines the parallel <code>mapPairs</code> and <code>reduce</code> operations into a single algorithmic skeleton. It applies <code>map_func</code> to every pair of elements in the Cartesian product of <code>xs</code> and <code>ys</code>, then reduces the resulting values using <code>reduce_func</code>.</p><p>Returns the result of the reduction performed by <code>reduce_func</code>.</p><div class="admonition is-info" id="Note-a7eedb3b7d2f85c2"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-a7eedb3b7d2f85c2" title="Permalink"></a></header><div class="admonition-body"><p>For example, <code>mapPairsReduce(f, g, [1, 2], [3, 4])</code> computes <code>g(f(1, 3), f(1, 4), f(2, 3), f(2, 4))</code>.</p></div></div><pre><code class="language-julia hljs">scan(func::Function, data::AbstractVector;
+     chunksize::Union{Int, Nothing} = nothing,
+     mode::String = &quot;inclusive&quot;, identity::Union{Any, Nothing} = nothing,
+     node::Int = -1, forced_node::Bool = false,
+     priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+     args::Tuple = (), kwargs...)</code></pre><p>Computes the prefix scan of <code>data</code> in parallel using the specified associative binary operation <code>func</code>.</p><p>The <code>identity</code> parameter specifies the identity element used for an exclusive scan. If <code>identity</code> is not specified, it defaults to <code>0</code>.</p><p>The <code>mode</code> parameter determines the type of scan:</p><ul><li><p><code>&quot;inclusive&quot;</code> (default): Each output element includes the corresponding input element.</p></li><li><p><code>&quot;exclusive&quot;</code>: Each output element excludes the corresponding input element. The scan starts with the value specified by <code>identity</code>.</p></li></ul><p>Returns a <code>Vector</code> containing the prefix scan results, with the same length as <code>data</code>.</p><div class="admonition is-info" id="Note-3826393c14afa5b3"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-3826393c14afa5b3" title="Permalink"></a></header><div class="admonition-body"><p>For example, <code>scan(+, [1, 2, 3, 4], mode = &quot;inclusive&quot;)</code> returns <code>[1, 3, 6, 10]</code>, whereas <code>scan(+, [1, 2, 3, 4], mode = &quot;exclusive&quot;, identity = 0)</code> returns <code>[0, 1, 3, 6]</code>.</p></div></div><h2 id="Examples"><a class="docs-heading-anchor" href="#Examples">Examples</a><a id="Examples-1"></a><a class="docs-heading-anchor-permalink" href="#Examples" title="Permalink"></a></h2><p><code>Torcalia</code> supports <strong>seven</strong> parallel algorithmic skeletons. By default, skeleton invocations include an implicit barrier that waits for all spawned tasks to complete, while the <code>map</code> and <code>starmap</code> skeletons additionally support asynchronous variants.</p><h3 id="Map"><a class="docs-heading-anchor" href="#Map">Map</a><a id="Map-1"></a><a class="docs-heading-anchor-permalink" href="#Map" title="Permalink"></a></h3><p>The parallel <code>map</code> skeleton applies a user-defined function to each element of an input iterable.</p><p>In this simple example, we define a function, <code>work</code>, that computes the square of each element in the input vector <code>data</code>. The vector contains <code>10</code> elements, and the <code>chunksize</code> is set to <code>2</code>.</p><p>Based on the specified <code>chunksize</code>, the runtime automatically divides the input into <code>5</code> chunks and assigns each chunk to a separate task. Each task then applies <code>work</code> to the <code>2</code> elements in its assigned chunk. Once all tasks have completed, <code>map</code> returns the resulting <code>Vector</code>.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+work(x::Int)::Int = x^2
+
+function main()
+  N = 10; chunksize = 2
+
+  data = 1:N
+
+  println(&quot;Each task computes the square of $chunksize elements.&quot;)
+  println(&quot;Expected number of tasks = $(ceil(Int, N / chunksize)).&quot;)
+
+  results = Torc.map(work, data; chunksize = chunksize)
+
+  @assert results == [x^2 for x in data]
+
+  println(&quot;Resulting vector: $results.&quot;)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker thread per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Each task computes the square of 2 elements.
+Expected number of tasks = 5.
+Resulting vector: [1, 4, 9, 16, 25, 36, 49, 64, 81, 100].
+Torcalia [node 0]: created = 5, executed = 3, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.149s, average execution time = 0.010s</code></pre><p>Unlike <code>map</code> which blocks execution until all tasks complete, <code>map_async</code> returns immediately with an <code>AsyncResult</code> handle, allowing the caller to continue execution while tasks are processed in the background.</p><p>In the following example, the primary application task invokes <code>map_async</code> twice to process vectors <code>A</code> and <code>B</code>, using <code>workA</code> and <code>workB</code> as the respective user-defined functions. While these computations execute asynchronously, the master process&#39;s main thread continues executing the primary application task by processing a third vector, <code>C</code>, and doubling each of its elements. Once the processing of <code>C</code> is complete, the main thread calls <code>Torcalia.get</code> on both <code>AsyncResult</code> handles to wait for the corresponding computations to complete and retrieve their results, which are then printed.</p><div class="admonition is-info" id="Note-dfb3208bf05e77fe"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-dfb3208bf05e77fe" title="Permalink"></a></header><div class="admonition-body"><p>Both <code>workA</code> and <code>workB</code> incorporate an artificial delay of <code>10</code> milliseconds per invocation to clearly illustrate the difference between synchronous and asynchronous execution using <code>map</code> and <code>map_async</code>, respectively.</p></div></div><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function workA(x::Int)::Int
+  sleep(0.01)
+
+  x - 5
+end
+
+function workB(x::Int)::Int
+  sleep(0.01)
+
+  4 * x
+end
+
+function main()
+  N = 1_000; chunksize = 50
+
+  A = 1:N; B = 2*A; C = 3*A
+
+  tasksA = Torc.map_async(workA, A; chunksize = chunksize)
+  tasksB = Torc.map_async(workB, B; chunksize = chunksize)
+
+  resultsC = 2 * C
+
+  println(&quot;Processing of vector C completed.&quot;)
+
+  if !(Torc.ready(tasksA) &amp;&amp; Torc.ready(tasksB))
+      println(&quot;Waiting for processing of vectors A and B to complete.&quot;)
+  end
+
+  resultsA = Torc.get(tasksA)
+  resultsB = Torc.get(tasksB)
+
+  println(&quot;Processing of vectors A and B completed.&quot;)
+
+  @assert resultsA == [x - 5 for x in A]
+  @assert resultsB == [4 * x for x in B]
+  @assert resultsC == [2 * x for x in C]
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>4</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 4 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Processing of vector C completed.
+Waiting for processing of vectors A and B to complete.
+Processing of vectors A and B completed.
+Torcalia [node 0]: created = 40, executed = 10, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 10, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [node 2]: created = 0, executed = 10, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [node 3]: created = 0, executed = 10, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 1.251s, average execution time = 0.575s</code></pre><div class="admonition is-success" id="Tip-4b9f21672f6cbd6c"><header class="admonition-header">Tip<a class="admonition-anchor" href="#Tip-4b9f21672f6cbd6c" title="Permalink"></a></header><div class="admonition-body"><p>For a complete example demonstrating how <code>map_async</code> enables multiple independent computations to proceed concurrently, see <a href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/examples/algorithmic-skeletons/asynchronous/map_async.jl">this example</a>.</p></div></div><h3 id="Starmap"><a class="docs-heading-anchor" href="#Starmap">Starmap</a><a id="Starmap-1"></a><a class="docs-heading-anchor-permalink" href="#Starmap" title="Permalink"></a></h3><p>Unlike <code>map</code>, which passes each element of the input iterable to the user-defined function as a single argument, <code>starmap</code> unpacks each element and passes its individual components as separate arguments.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+work(x::Int, y::Int, a::Int, b::Int)::Int = (x + y + a) * b
+
+function main()
+  N = 10; chunksize = 2
+
+  data = [(i, i * 2) for i in 1:N]
+
+  a = 4; b = 2
+
+  println(&quot;Each task computes the work function for $chunksize elements.&quot;)
+  println(&quot;Expected number of tasks = $(ceil(Int, N / chunksize)).&quot;)
+
+  results = Torc.starmap(work, data; chunksize = chunksize, args = (a, b))
+
+  @assert results == [(x + y + a) * b for (x, y) in data]
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Each task computes the work function for 2 elements.
+Expected number of tasks = 5.
+Resulting vector: [14, 20, 26, 32, 38, 44, 50, 56, 62, 68].
+Torcalia [node 0]: created = 5, executed = 3, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.170s, average execution time = 0.010s</code></pre><div class="admonition is-info" id="Note-15295e2987faece5"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-15295e2987faece5" title="Permalink"></a></header><div class="admonition-body"><p>For brevity, a separate usage example for <code>starmap_async</code> is not included here, as it is the asynchronous counterpart of <code>starmap</code> and follows an execution model analogous to that of <code>map_async</code>, which has already been discussed in detail. Nevertheless, an illustrative example of <code>starmap_async</code> is available <a href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/examples/algorithmic-skeletons/asynchronous/starmap_async.jl">here</a>.</p><p>In addition, a separate example available <a href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/examples/algorithmic-skeletons/asynchronous/async_processing.jl">here</a> demonstrates the combined use of both asynchronous algorithmic skeletons provided by <code>Torcalia</code>, illustrating how its high-level API facilitates <em>asynchronous processing</em>.</p></div></div><h3 id="Reduce"><a class="docs-heading-anchor" href="#Reduce">Reduce</a><a id="Reduce-1"></a><a class="docs-heading-anchor-permalink" href="#Reduce" title="Permalink"></a></h3><p>The parallel <code>reduce</code> skeleton applies a user-defined reduction function to the elements of an input <code>Vector</code> or <code>Matrix</code>, combining them into a single result or a collection of partial results, depending on the specified reduction <code>mode</code> and <code>direction</code>.</p><p>In this example, we use the <code>+</code> operator as the reduction operation to demonstrate <code>Vector</code> reduction, row-wise and column-wise <code>Matrix</code> reductions in <code>&quot;1d&quot;</code> mode, and progressive <code>Matrix</code> reduction to a scalar in <code>&quot;2d&quot;</code> mode.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function main()
+    vec = [1, 2, 3, 4, 5]
+    mat = [1 2 3; 4 5 6; 7 8 9]
+
+    result_vec = Torc.reduce(+, vec)
+
+    @assert result_vec == Base.reduce(+, vec)
+
+    println(&quot;Result after vector reduction: $(result_vec).&quot;)
+
+    result_1d_col = Torc.reduce(+, mat; direction = :column)
+
+    @assert result_1d_col == [Base.reduce(+, mat[:, i]) for i in 1:size(mat, 2)]
+
+    println(&quot;Result after column-wise matrix reduction: $(result_1d_col).&quot;)
+
+    result_1d_row = Torc.reduce(+, mat; direction = :row)
+
+    @assert result_1d_row == [Base.reduce(+, mat[i, :]) for i in 1:size(mat, 1)]
+
+    println(&quot;Result after row-wise matrix reduction: $(result_1d_row).&quot;)
+
+    result_2d = Torc.reduce(+, mat; mode = &quot;2d&quot;)
+
+    @assert result_2d == Base.reduce(+, [Base.reduce(+, mat[:, i]) for i in 1:size(mat, 2)])
+
+    println(&quot;Result after 2D matrix reduction: $(result_2d).&quot;)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Result after vector reduction: 15.
+Result after column-wise matrix reduction: [12, 15, 18].
+Result after row-wise matrix reduction: [6, 15, 24].
+Result after 2D matrix reduction: 45.
+Torcalia [node 0]: created = 13, executed = 7, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 6, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.088s, average execution time = 0.028s</code></pre><h3 id="MapReduce"><a class="docs-heading-anchor" href="#MapReduce">MapReduce</a><a id="MapReduce-1"></a><a class="docs-heading-anchor-permalink" href="#MapReduce" title="Permalink"></a></h3><p>The parallel <code>mapReduce</code> skeleton combines the functionalities of the <code>map</code> and <code>reduce</code> skeletons. It first applies a user-defined function to each element of an input iterable and then aggregates the resulting values using an associative reduction operation.</p><p>In this example, we define a function, <code>work</code>, that computes the square of an integer. The <code>mapReduce</code> skeleton applies <code>work</code> to each element of the input <code>Vector</code> and then uses the <code>+</code> operator as the reduction operation to calculate the sum of the resulting squared values.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+work(x::Int)::Int = x^2
+
+function main()
+    N = 20; chunksize = 5
+
+    data = 1:N # [1, 2, 3, ..., 18, 19, 20]
+
+    result = Torc.mapReduce(work, +, data; chunksize = chunksize)
+
+    @assert result == Base.reduce(+, [x^2 for x in data])
+
+    println(&quot;Sum of squares from 1 to $N: $result.&quot;)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Sum of squares from 1 to 20: 2870.
+Torcalia [node 0]: created = 8, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.132s, average execution time = 0.019s</code></pre><h3 id="MapPairs"><a class="docs-heading-anchor" href="#MapPairs">MapPairs</a><a id="MapPairs-1"></a><a class="docs-heading-anchor-permalink" href="#MapPairs" title="Permalink"></a></h3><p>The parallel <code>mapPairs</code> skeleton applies a user-defined function to every pair of elements formed by the Cartesian product of two input iterables.</p><p>In this example, we define a function, <code>work</code>, that computes the product of two integers. The <code>mapPairs</code> skeleton applies <code>work</code> to every pair formed from the two input vectors, producing a <code>Matrix</code> of pairwise products.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+work(x::Int, y::Int)::Int = x * y
+
+function main()
+    N = 5
+
+    A = 1:N # [1, 2, 3, 4, 5]
+    B = N:-1:1 # [5, 4, 3, 2, 1]
+
+    results = Torc.mapPairs(work, A, B)
+
+    @assert results == [x * y for x in A, y in B]
+
+    println(&quot;Cartesian pairwise products of A and B: $results.&quot;)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Cartesian pairwise products of A and B: [5 4 3 2 1; 10 8 6 4 2; 15 12 9 6 3; 20 16 12 8 4; 25 20 15 10 5].
+Torcalia [node 0]: created = 4, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.167s, average execution time = 0.022s</code></pre><h3 id="MapPairsReduce"><a class="docs-heading-anchor" href="#MapPairsReduce">MapPairsReduce</a><a id="MapPairsReduce-1"></a><a class="docs-heading-anchor-permalink" href="#MapPairsReduce" title="Permalink"></a></h3><p>The parallel <code>mapPairsReduce</code> skeleton combines the functionalities of the <code>mapPairs</code> and <code>reduce</code> skeletons. It first applies a user-defined function to every pair of elements formed by the Cartesian product of two input iterables and then reduces the resulting values using an associative reduction operation.</p><p>In this example, we use the same <code>work</code> function as in the previous example and apply the <code>maximum</code> operation to reduce the resulting values. We demonstrate both <code>&quot;1d&quot;</code> and <code>&quot;2d&quot;</code> reduction modes, including row-wise and column-wise reduction in <code>&quot;1d&quot;</code> mode.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+work(a::Int, b::Int)::Int = a * b
+
+function main()
+    N = 5
+
+    A = 1:N # [1, 2, 3, 4, 5]
+    B = N:-1:1 # [5, 4, 3, 2, 1]
+
+    result_1d_row = Torc.mapPairsReduce(work, max, A, B; mode = &quot;1d&quot;, direction = :row)
+
+    @assert result_1d_row == [Base.reduce((x, y) -&gt; max(x, y), [work(x, y) for y in B]) for x in A]
+
+    println(&quot;Maximum element in each row of the Cartesian pairwise products of A and B: $result_1d_row.&quot;)
+
+    result_1d_col = Torc.mapPairsReduce(work, max, A, B; mode = &quot;1d&quot;, direction = :column)
+
+    @assert result_1d_col == [Base.reduce((x, y) -&gt; max(x, y), [work(x, y) for x in A]) for y in B]
+
+    println(&quot;Maximum element in each column of the Cartesian pairwise products of A and B: $result_1d_col.&quot;)
+
+    result_2d = Torc.mapPairsReduce(work, max, A, B; mode = &quot;2d&quot;)
+
+    @assert result_2d == Base.reduce((x, y) -&gt; max(x, y), [work(x, y) for x in A, y in B])
+
+    println(&quot;Maximum value among all Cartesian pairwise products of A and B: $result_2d.&quot;)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Maximum element in each row of the Cartesian pairwise products of A and B: [5, 10, 15, 20, 25].
+Maximum element in each column of the Cartesian pairwise products of A and B: [25, 20, 15, 10, 5].
+Maximum value among all Cartesian pairwise products of A and B: 25.
+Torcalia [node 0]: created = 12, executed = 6, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 6, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.071s, average execution time = 0.009s</code></pre><h3 id="Filter"><a class="docs-heading-anchor" href="#Filter">Filter</a><a id="Filter-1"></a><a class="docs-heading-anchor-permalink" href="#Filter" title="Permalink"></a></h3><p>The parallel <code>filter</code> skeleton applies a user-defined function to each element of an input iterable and returns only the elements for which the function evaluates to <code>true</code>.</p><p>In this example, we define a vector of integers, <code>A</code>, and a function, <code>work</code>, that checks whether a given element is even. The <code>filter</code> skeleton returns a new <code>Vector</code> containing only the even elements of <code>A</code>.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+work(x::Int)::Bool = x % 2 == 0
+
+function main()
+    N = 20
+
+    A = 1:N # [1, 2, 3, ..., 18, 19, 20]
+
+    results = Torc.filter(work, A)
+
+    @assert results == [x for x in A if iseven(x)]
+
+    println(&quot;Even numbers in A: $results.&quot;)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Even numbers in A: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20].
+Torcalia [node 0]: created = 4, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.168s, average execution time = 0.006s</code></pre><h3 id="Scan"><a class="docs-heading-anchor" href="#Scan">Scan</a><a id="Scan-1"></a><a class="docs-heading-anchor-permalink" href="#Scan" title="Permalink"></a></h3><p>The parallel <code>scan</code> skeleton computes prefix results over an input iterable using a user-defined associative function. It supports both <code>inclusive</code> and <code>exclusive</code> scans.</p><p>In this example, we demonstrate both <code>inclusive</code> and <code>exclusive</code> scans using the addition operator (<code>+</code>) to compute the prefix sums of the elements in an input iterable, <code>data</code>. For the exclusive scan, we specify <code>0</code> as the identity element through the <code>identity</code> argument in the <code>scan</code> call.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function main()
+    N = 20
+
+    data = 1:N
+
+    results_inclusive = Torc.scan(+, data; mode = &quot;inclusive&quot;)
+
+    @assert results_inclusive == cumsum(data)
+
+    println(&quot;Results of inclusive scan: $results_inclusive.&quot;)
+
+    results_exclusive = Torc.scan(+, data; mode = &quot;exclusive&quot;, identity = 0)
+
+    @assert results_exclusive == [0; cumsum(data[1:end-1])]
+
+    println(&quot;Results of exclusive scan: $results_exclusive.&quot;)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Results of inclusive scan: [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91, 105, 120, 136, 153, 171, 190, 210].
+Results of exclusive scan: [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91, 105, 120, 136, 153, 171, 190].
+Torcalia [node 0]: created = 16, executed = 8, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 8, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.069s, average execution time = 0.013s</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../nested/">« Nested Parallelism</a><a class="docs-footer-nextpage" href="../spmd/">SPMD and MPI Interoperability »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 24 December 2026 13:57">Thursday 24 December 2026</span>. Using Julia version 1.12.7.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>

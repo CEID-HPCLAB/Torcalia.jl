@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Tasks and Futures · Torcalia.jl</title><meta name="title" content="Tasks and Futures · Torcalia.jl"/><meta property="og:title" content="Tasks and Futures · Torcalia.jl"/><meta property="twitter:title" content="Tasks and Futures · Torcalia.jl"/><meta name="description" content="Documentation for Torcalia.jl."/><meta property="og:description" content="Documentation for Torcalia.jl."/><meta property="twitter:description" content="Documentation for Torcalia.jl."/><meta property="og:url" content="https://ceid-hpclab.github.io/Torcalia.jl/manual/tasks/"/><meta property="twitter:url" content="https://ceid-hpclab.github.io/Torcalia.jl/manual/tasks/"/><link rel="canonical" href="https://ceid-hpclab.github.io/Torcalia.jl/manual/tasks/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script><link href="../../assets/torcalia.css" rel="stylesheet" type="text/css"/></head><body><div id="documenter"><nav class="docs-sidebar"><a class="docs-logo" href="../../"><img class="docs-light-only" src="../../assets/logo.gif" alt="Torcalia.jl logo"/><img class="docs-dark-only" src="../../assets/logo-dark.gif" alt="Torcalia.jl logo"/></a><div class="docs-package-name"><span class="docs-autofit"><a href="../../">Torcalia.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Getting Started</span><ul><li><a class="tocitem" href="../../getting_started/installation/">Installation</a></li><li><a class="tocitem" href="../../getting_started/first_steps/">First Steps</a></li></ul></li><li><span class="tocitem">Manual</span><ul><li><a class="tocitem" href="../runtime/">Runtime Engine</a></li><li class="is-active"><a class="tocitem" href>Tasks and Futures</a><ul class="internal"><li><a class="tocitem" href="#Task-Management-Routines"><span>Task Management Routines</span></a></li><li><a class="tocitem" href="#Examples"><span>Examples</span></a></li></ul></li><li><a class="tocitem" href="../scheduling/">Task Scheduling</a></li><li><a class="tocitem" href="../nested/">Nested Parallelism</a></li><li><a class="tocitem" href="../skeletons/">Algorithmic Skeletons</a></li><li><a class="tocitem" href="../spmd/">SPMD and MPI Interoperability</a></li><li><a class="tocitem" href="../shared_memory/">MPI Shared-Memory Windows</a></li><li><a class="tocitem" href="../argodsm/">Distributed Shared Memory</a></li><li><a class="tocitem" href="../workers/">Dynamic Worker Management</a></li><li><a class="tocitem" href="../configuration/">Configuration</a></li></ul></li><li><span class="tocitem">Explanation</span><ul><li><a class="tocitem" href="../../explanation/architecture/">Software Architecture</a></li></ul></li><li><span class="tocitem">Developer Guide</span><ul><li><a class="tocitem" href="../../developer/testing/">Testing</a></li></ul></li><li><a class="tocitem" href="../../citation/">Citation</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Manual</a></li><li class="is-active"><a href>Tasks and Futures</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Tasks and Futures</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/docs/src/manual/tasks.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Tasks-and-Futures"><a class="docs-heading-anchor" href="#Tasks-and-Futures">Tasks and Futures</a><a id="Tasks-and-Futures-1"></a><a class="docs-heading-anchor-permalink" href="#Tasks-and-Futures" title="Permalink"></a></h1><p>Inspired by <a href="https://peps.python.org/pep-3148/">PEP 3148</a>, <code>Torcalia</code> provides a high-level interface similar to Python&#39;s <a href="https://docs.python.org/3/library/concurrent.futures.html">concurrent.futures</a> module.</p><p>Tasks are submitted through the <code>submit</code> function, which asynchronously schedules their execution and returns a <em>future</em> representing the pending result of the task function. Execution parameters, including the scheduling policy for the submitted task, can be specified as keyword arguments to <code>submit</code>.</p><p>Upon task completion, the result is stored in the corresponding <em>future</em> object and can be retrieved using the <code>result</code> method. Synchronization is achieved through the <code>wait</code> function, which blocks the execution of the calling task until a specified set of previously submitted tasks have been completed.</p><h2 id="Task-Management-Routines"><a class="docs-heading-anchor" href="#Task-Management-Routines">Task Management Routines</a><a id="Task-Management-Routines-1"></a><a class="docs-heading-anchor-permalink" href="#Task-Management-Routines" title="Permalink"></a></h2><pre><code class="language-julia hljs">submit(func::Function, args...;
+       node::Int = -1,
+       callback::Union{Function, Nothing} = nothing,
+       async_callback::Bool = true, forced_node::Bool = false,
+       priority::Torcalia.TaskPriorityLevel = Torcalia.TaskPriority.low,
+       distribution_policy::Union{Function, Tuple, Symbol, Nothing} = nothing,
+       kwargs...)::Torcalia.Future</code></pre><p>Creates and submits a task for asynchronous execution of the function <code>func</code> with the given positional (<code>args</code>) and keyword (<code>kwargs</code>) arguments.</p><p>Returns a <code>Future</code> object that can be used to retrieve the result of the task once it has completed.</p><ul><li><p><code>node</code>: The rank of the MPI process to which the task should be assigned. If not specified, the task is assigned according to the current scheduling policy, which can be configured via the <code>TORCALIA_DISTRIBUTION_POLICY</code> environment variable or by calling <code>Torcalia.set_scheduling_policy</code>.</p></li><li><p><code>callback</code>: A <code>Function</code> invoked on the MPI process that submitted the task when the task completes and its results become available. The callback is called with the task&#39;s execution results as input. If <code>async_callback</code> is <code>true</code>, the callback is scheduled for asynchronous execution; otherwise, it is executed immediately.</p></li><li><p><code>forced_node</code>: Determines whether the task is pinned to the target MPI process (default: <code>false</code>). If <code>true</code>, the task remains assigned to that process and cannot be stolen by workers on other processes. If <code>false</code>, the task may be stolen by worker threads on other MPI processes when work stealing is enabled.</p></li><li><p><code>priority</code>: Specifies the task&#39;s priority level. Supported values are <code>TaskPriority.low</code>, <code>TaskPriority.medium</code>, and <code>TaskPriority.high</code> (default: <code>TaskPriority.low</code>).</p></li><li><p><code>distribution_policy</code>: If specified, this argument overrides both the <code>node</code> parameter and the default task distribution policy for the submitted task. It can be a user-provided <code>Function</code>, a <code>Tuple</code>, or a <code>Symbol</code> specifying the desired distribution policy (e.g., <code>:ROUND_ROBIN</code>). When a <code>Function</code> is provided, either directly or as part of a tuple, it must return the rank of the MPI process to which the task will be assigned. In the <code>Tuple</code> form, the function is invoked with the specified arguments.</p></li></ul><pre><code class="language-julia hljs">wait(tasks::Union{Vector{Torcalia.Future}, Torcalia.Future, Nothing} = nothing;
+     return_completed::Bool = false)::Union{Vector{Torcalia.Future}, Nothing}</code></pre><p>Blocks the execution of the calling task until the specified task or tasks have completed.</p><p>If <code>tasks</code> is omitted, waits for all child tasks spawned by the calling task to complete.</p><p>If <code>return_completed</code> is <code>true</code>, returns a <code>Vector</code> of <code>Future</code> objects corresponding to the completed tasks. When <code>tasks</code> is omitted, these are the child tasks of the calling task that completed since its previous <code>wait()</code> without <code>tasks</code>, except those it has already waited for with <code>wait(tasks)</code>.</p><div class="admonition is-info" id="Important-c0166db4abf4578e"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-c0166db4abf4578e" title="Permalink"></a></header><div class="admonition-body"><p>Since v0.2.0, <code>wait()</code> releases the runtime&#39;s references to the tasks it waited for, with or without <code>tasks</code>, so that a long-running program does not keep every task it ever submitted in memory. Consequently, <code>wait(; return_completed = true)</code> no longer returns all the child tasks that completed since the start of the program, but only those described above. A <code>Future</code> returned by <code>submit</code> remains valid as long as it is referenced, and its result can be read at any time.</p></div></div><pre><code class="language-julia hljs">submit_wait(func::Function, args...; kwargs...)</code></pre><p>Implements the <em>submit-wait</em> pattern by submitting <code>func</code> for execution with the provided positional (<code>args</code>) and keyword (<code>kwargs</code>) arguments, waiting for the submitted task to complete, and returning its result.</p><pre><code class="language-julia hljs">result(task::Torcalia.Future)</code></pre><p>Returns the output of the task function stored in the descriptor of <code>task</code>. If the task has not completed yet, waits for it first, as <code>wait(task)</code> does.</p><pre><code class="language-julia hljs">input(task::Torcalia.Future)</code></pre><p>Returns the positional arguments of the task function stored in the descriptor of <code>task</code>.</p><pre><code class="language-julia hljs">kw_input(task::Torcalia.Future)</code></pre><p>Returns the keyword arguments of the task function stored in the descriptor of <code>task</code>.</p><div class="admonition is-info" id="Note-4d87652eaba84631"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-4d87652eaba84631" title="Permalink"></a></header><div class="admonition-body"><p>A <code>Future</code> received by a task running on another MPI process (e.g., as an argument) carries the result of the task it refers to, but carries its arguments only when their types cannot contain other <code>Future</code> objects. Otherwise, <code>input</code> and <code>kw_input</code> raise an error on that process; the arguments remain available on the process that submitted the task.</p></div></div><div class="admonition is-info" id="Important-e0ca7c99be67505"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-e0ca7c99be67505" title="Permalink"></a></header><div class="admonition-body"><p>By default, skeleton invocations in <code>Torcalia</code> include an implicit barrier that waits for all spawned tasks to complete. The <code>map</code> and <code>starmap</code> skeletons also provide asynchronous variants that return an <code>AsyncResult</code> object representing the ongoing computation and its eventual result.</p></div></div><pre><code class="language-julia hljs">ready(skeleton::AsyncResult)::Bool</code></pre><p>Returns <code>true</code> if all tasks associated with the asynchronous algorithmic skeleton represented by <code>skeleton</code> have completed, and <code>false</code> otherwise.</p><pre><code class="language-julia hljs">wait(skeleton::AsyncResult)</code></pre><p>Waits until all tasks associated with the asynchronous algorithmic skeleton represented by <code>skeleton</code> have completed.</p><pre><code class="language-julia hljs">get(skeleton::AsyncResult)</code></pre><p>Waits for all tasks associated with the asynchronous algorithmic skeleton represented by <code>skeleton</code> to complete and returns the resulting <code>Vector</code>.</p><h2 id="Examples"><a class="docs-heading-anchor" href="#Examples">Examples</a><a id="Examples-1"></a><a class="docs-heading-anchor-permalink" href="#Examples" title="Permalink"></a></h2><h3 id="Submit-and-Wait"><a class="docs-heading-anchor" href="#Submit-and-Wait">Submit and Wait</a><a id="Submit-and-Wait-1"></a><a class="docs-heading-anchor-permalink" href="#Submit-and-Wait" title="Permalink"></a></h3><p>This example illustrates the <em>submit-wait</em> pattern in <code>Torcalia</code>. The main thread of the master process submits <code>n</code> tasks to compute the cubes of the integers from <code>1</code> to <code>n</code> and waits for all tasks to complete before retrieving and printing their results.</p><p>The example also demonstrates the <code>submit_wait</code> function, which submits an additional task and synchronously waits for its result.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+work(x::Int)::Int = x^3
+
+function main()
+  n = 10; data = 1:n
+
+  tasks = [Torc.submit(work, x) for x in data]
+
+  Torc.wait(tasks)
+
+  for (i, task) in enumerate(tasks)
+      result = Torc.result(task)
+
+      println(&quot;Task $i: $(data[i])³ = $result&quot;)
+  end
+
+  result = Torc.submit_wait(work, n + 1)
+
+  println(&quot;Task $(n + 1): $(n + 1)³ = $result&quot;)
+end
+
+Torc.init(main)</code></pre><div class="admonition is-info" id="Note-2f14bff1c7db80cc"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-2f14bff1c7db80cc" title="Permalink"></a></header><div class="admonition-body"><p>While waiting for the submitted tasks to complete, the main thread of the master process actively participates in executing tasks rather than remaining idle.</p></div></div><p>Example output when launching the <code>Torcalia</code> runtime with <code>4</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 4 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Task 1: 1³ = 1
+Task 2: 2³ = 8
+Task 3: 3³ = 27
+Task 4: 4³ = 64
+Task 5: 5³ = 125
+Task 6: 6³ = 216
+Task 7: 7³ = 343
+Task 8: 8³ = 512
+Task 9: 9³ = 729
+Task 10: 10³ = 1000
+Task 11: 11³ = 1331
+Torcalia [node 0]: created = 11, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 3, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [node 2]: created = 0, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [node 3]: created = 0, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.101s, average execution time = 0.002s</code></pre><h3 id="Task-Arguments"><a class="docs-heading-anchor" href="#Task-Arguments">Task Arguments</a><a id="Task-Arguments-1"></a><a class="docs-heading-anchor-permalink" href="#Task-Arguments" title="Permalink"></a></h3><p><code>Torcalia</code> supports submitting tasks with positional and/or keyword arguments.</p><p>The following example demonstrates how to provide both types of arguments when submitting a task and how to retrieve them from the corresponding task descriptor.</p><div class="admonition is-info" id="Note-420ea01a52cfd37e"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-420ea01a52cfd37e" title="Permalink"></a></header><div class="admonition-body"><p>The <code>input</code> and <code>kw_input</code> functions return the positional and keyword arguments, respectively, associated with a task descriptor.</p></div></div><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function add(a::Int, b::Int; c::Int = 0, d::Int = 0)::Int
+  a + b + c + d
+end
+
+function main()
+n = 4
+
+tasks = Torc.Future[]
+
+for i in 1:n
+  pos_args = (i, 2 * i)
+  kw_args = (; c = i + 5, d = i - 3)
+
+  push!(tasks, Torc.submit(add, pos_args...; kw_args...))
+end
+
+Torc.wait(tasks)
+
+for (idx, task) in enumerate(tasks)
+  pos_args = Torc.input(task)
+  kw_args = Torc.kw_input(task)
+
+  result = Torc.result(task)
+
+  pos_str = join(pos_args, &quot;, &quot;)
+  kw_str = join([&quot;$k = $v&quot; for (k, v) in pairs(kw_args)], &quot;, &quot;)
+
+  println(&quot;Task $idx: add($pos_str; $kw_str) = $result&quot;)
+end
+
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Task 1: add(1, 2; c = 6, d = -2) = 7
+Task 2: add(2, 4; c = 7, d = -1) = 12
+Task 3: add(3, 6; c = 8, d = 0) = 17
+Task 4: add(4, 8; c = 9, d = 1) = 22
+Torcalia [node 0]: created = 4, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.149s, average execution time = 0.005s</code></pre><h3 id="Task-Dependencies"><a class="docs-heading-anchor" href="#Task-Dependencies">Task Dependencies</a><a id="Task-Dependencies-1"></a><a class="docs-heading-anchor-permalink" href="#Task-Dependencies" title="Permalink"></a></h3><p>As described in the <a href="../../explanation/architecture/">Software Architecture</a> section, task functions can accept <em>futures</em> (task descriptors) referring to the results of previously submitted tasks, thereby expressing <em>data dependencies</em>. The runtime system <strong>automatically</strong> detects these dependencies and <strong>dynamically</strong> schedules ready tasks across available processing units to exploit concurrency.</p><div class="admonition is-success" id="Tip-db6399fdd0407c29"><header class="admonition-header">Tip<a class="admonition-anchor" href="#Tip-db6399fdd0407c29" title="Permalink"></a></header><div class="admonition-body"><p>To detect dependencies, <code>Torcalia</code> scans task arguments for <em>futures</em>. Arguments whose type cannot contain a future (e.g., arrays of numbers or of plain structs) are skipped at no cost, whereas containers with abstract element types (e.g., <code>Vector{Any}</code>) are scanned element by element. For large arguments, prefer concretely typed containers.</p></div></div><p>This code example showcases how data dependencies between tasks are expressed in <code>Torcalia</code>, enabling <em>dependency-aware</em> dynamic task scheduling. Task <code>C</code> depends on the results of tasks <code>A</code> and <code>B</code> and is therefore scheduled only after both complete, whereas task <code>D</code> depends only on task <code>A</code> and can start as soon as <code>A</code> completes. Tasks <code>A</code> and <code>B</code> can be executed concurrently, as can tasks <code>C</code> and <code>D</code>, since they are independent of each other.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+square(x::Int)::Int = x^2
+
+double(x::Torc.Future)::Int = 2 * Torc.result(x)
+
+function add(x::Torc.Future, y::Torc.Future)::Int
+  Torc.result(x) + Torc.result(y)
+end
+
+&quot;&quot;&quot;
+Task dependency DAG:
+
+A = square(2) = 4            B = square(4) = 16
+  │  │                            │
+  │  │                            │
+  │  └─────────────────────────┐  │
+  │                            │  │
+  ▼                            ▼  ▼
+  D = double(A) = 8    C = add(A, B) = 20
+&quot;&quot;&quot;
+
+function main()
+  taskA = Torc.submit(square, 2) # 4
+  taskB = Torc.submit(square, 4) # 16
+
+  taskC = Torc.submit(add, taskA, taskB) # 4 + 16 = 20
+  taskD = Torc.submit(double, taskA) # 2 * 4 = 8
+
+  Torc.wait([taskC, taskD])
+
+  @assert Torc.result(taskC) == 20
+  @assert Torc.result(taskD) == 8
+end
+
+Torc.init(main)</code></pre><h4 id="Nested-Dependencies"><a class="docs-heading-anchor" href="#Nested-Dependencies">Nested Dependencies</a><a id="Nested-Dependencies-1"></a><a class="docs-heading-anchor-permalink" href="#Nested-Dependencies" title="Permalink"></a></h4><p><code>Torcalia</code> also supports nested task dependencies.</p><p>The following example demonstrates how nested task dependencies can be expressed in <code>Torcalia</code>. Task <code>B</code> depends on Task <code>A</code>, and task <code>D</code> depends on both tasks <code>B</code> and <code>C</code>. Internally, task <code>D</code> creates its own sub-DAG of tasks (<code>E</code>, <code>F</code>) that are executed in parallel (<em>nested parallelism</em>).</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function workA(x::Int)::Int
+  println(&quot;Task A started → Input: $x.&quot;)
+
+  sleep(2)
+
+  result = 2 * x
+
+  println(&quot;Task A completed → Result: $result.&quot;)
+
+  result
+end
+
+function workB(x::Torc.Future)::Int
+  x = Torc.result(x)
+
+  println(&quot;Task B started → Input: Task A = $x.&quot;)
+
+  sleep(1)
+
+  result = 4 * x
+
+  println(&quot;Task B completed → Result: $result.&quot;)
+
+  result
+end
+
+function workC(x::Int)::Int
+  println(&quot;Task C started → Input: $x.&quot;)
+
+  sleep(1.5)
+
+  result = x - 2
+
+  println(&quot;Task C completed → Result: $result.&quot;)
+
+  result
+end
+
+function workD(x::Torc.Future, y::Torc.Future)::Int
+  x = Torc.result(x) # 40
+  y = Torc.result(y) # 8
+
+  println(&quot;Task D started → Inputs: Task B = $x, Task C = $y.&quot;)
+
+  taskE = Torc.submit(workE, x) # 40 + 1 = 41
+  taskF = Torc.submit(workF, y) # 8 * 3 = 24
+
+  Torc.wait([taskE, taskF])
+
+  result = 4 * Torc.result(taskE) + 2 * Torc.result(taskF) # 4 * 41 + 2 * 24 = 164 + 48 = 212
+
+  println(&quot;Task D completed → Result: $result.&quot;)
+
+  result
+end
+
+function workE(x::Int)::Int
+  println(&quot;Task E started → Input: $x.&quot;)
+
+  sleep(1.2)
+
+  result = x + 1
+
+  println(&quot;Task E completed → Result: $result.&quot;)
+
+  result
+end
+
+function workF(y::Int)::Int
+  println(&quot;Task F started → Input: $y.&quot;)
+
+  sleep(0.5)
+
+  result = y * 3
+
+  println(&quot;Task F completed → Result: $result.&quot;)
+
+  result
+end
+
+&quot;&quot;&quot;
+Task dependency DAG:
+
+A (2s) ──&gt; B (1s) ──┐
+                    ├──&gt; D ──┬──&gt; E (1.2s)
+C (1.5s) ───────────┘        │
+                             └──&gt; F (0.5s)
+&quot;&quot;&quot;
+
+function main()
+  x = 5; y = 10
+
+  taskA = Torc.submit(workA, x) # 2 * 5 = 10
+  taskB = Torc.submit(workB, taskA) # 4 * 10 = 40
+  taskC = Torc.submit(workC, y) # 10 - 2 = 8
+  taskD = Torc.submit(workD, taskB, taskC) # 212
+
+  Torc.wait(taskD)
+
+  @assert Torc.result(taskD) == 212
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Task A started → Input: 5.
+Task C started → Input: 10.
+Task A completed → Result: 10.
+Task B started → Input: Task A = 10.
+Task C completed → Result: 8.
+Task B completed → Result: 40.
+Task D started → Inputs: Task B = 40, Task C = 8.
+Task E started → Input: 40.
+Task F started → Input: 8.
+Task F completed → Result: 24.
+Task E completed → Result: 41.
+Task D completed → Result: 212.
+Torcalia [node 0]: created = 4, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 2, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 2
+Torcalia [tasks]: average pending time = 0.962s, average execution time = 1.327s</code></pre><h3 id="Callback-Functions"><a class="docs-heading-anchor" href="#Callback-Functions">Callback Functions</a><a id="Callback-Functions-1"></a><a class="docs-heading-anchor-permalink" href="#Callback-Functions" title="Permalink"></a></h3><p>After a task function completes, <code>Torcalia</code> can invoke a task callback either synchronously or asynchronously (default), depending on the value of the <code>async_callback</code> argument in <code>Torcalia.submit</code>. The callback receives the result returned by the corresponding task function as its argument.</p><p>In the following example, each task computes the square of an integer (<code>work</code>) and invokes a callback to display the result, depending on the task&#39;s ID. Tasks with even IDs invoke <code>cb_1</code>, while tasks with odd IDs invoke <code>cb_2</code>.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function work(x::Int)::Int
+  y = x^2
+
+  local_thread_id = Torc.worker_local_id()
+  println(&quot;Thread $local_thread_id on node $(Torc.node_id()): Work input = $x, output = $y&quot;)
+
+  y
+end
+
+function cb_1(result::Int)
+  local_thread_id = Torc.worker_local_id()
+  println(&quot;Thread $local_thread_id on node $(Torc.node_id()): Callback 1 -&gt; Result = $result&quot;)
+end
+
+function cb_2(result::Int)
+  local_thread_id = Torc.worker_local_id()
+  println(&quot;Thread $local_thread_id on node $(Torc.node_id()): Callback 2 -&gt; Result = $result&quot;)
+end
+
+function main()
+  ntasks = 4
+
+  data = 1:ntasks
+
+  tasks = [
+      Torc.submit(work, x;
+          callback = x % 2 == 0 ? cb_1 : cb_2,
+          async_callback = false
+      ) for x in data
+  ]
+
+  Torc.wait(tasks)
+
+  for (idx, task) in enumerate(tasks)
+      result = Torc.result(task)
+      println(&quot;Task $idx: $(Torc.input(task)[1])² = $result.&quot;)
+  end
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>1</code> worker thread per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 2,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Thread 1 on node 0: Work input = 1, output = 1
+Thread 1 on node 0: Callback 2 -&gt; Result = 1
+Thread 1 on node 0: Work input = 3, output = 9
+Thread 1 on node 0: Callback 2 -&gt; Result = 9
+Thread 1 on node 1: Work input = 2, output = 4
+Thread 1 on node 1: Work input = 4, output = 16
+Thread 1 on node 0: Callback 1 -&gt; Result = 4
+Thread 1 on node 0: Callback 1 -&gt; Result = 16
+Task 1: 1² = 1.
+Task 2: 2² = 4.
+Task 3: 3² = 9.
+Task 4: 4² = 16.
+Torcalia [node 0]: created = 8, executed = 6, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 2, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.087s, average execution time = 0.013s</code></pre><div class="admonition is-info" id="Note-75e1698a5d0286fe"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-75e1698a5d0286fe" title="Permalink"></a></header><div class="admonition-body"><p>By design, the manager thread of each MPI process is the thread with the highest ID. Since each process in this example is started with two threads, the manager thread has ID <code>2</code>, and it does not execute user code.</p><p>When a task is submitted on one rank but executed on another, its result is returned to the manager thread of the submitting rank. If the task has a synchronous callback (<code>async_callback = false</code>), the manager thread does not execute the callback itself, so that it keeps serving MPI messages. Instead, it enqueues the callback as a high-priority task on its own rank, where a worker thread executes it. The task is marked as completed once its callback has been executed. Since all tasks in this example are submitted on <code>rank 0</code>, the callbacks of the two tasks executed on <code>rank 1</code> are executed by worker thread <code>1</code> of <code>rank 0</code>.</p></div></div><h4 id="Reduction-Operations"><a class="docs-heading-anchor" href="#Reduction-Operations">Reduction Operations</a><a id="Reduction-Operations-1"></a><a class="docs-heading-anchor-permalink" href="#Reduction-Operations" title="Permalink"></a></h4><p>This example demonstrates the usage of callbacks in <code>Torcalia</code> to perform a reduction operation.</p><p>Each task computes the square of an integer and invokes a callback function (<code>cb</code>) that adds the result to a global variable (<code>total_sum</code>), thereby accumulating the partial results.</p><div class="admonition is-info" id="Important-7d0c9e9ebc680695"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-7d0c9e9ebc680695" title="Permalink"></a></header><div class="admonition-body"><p>In <code>Torcalia</code>, callbacks are always assigned to workers on the MPI process that created the corresponding task. Since all tasks in this example are created by <code>MPI rank 0</code>, all callbacks are assigned to worker threads on <code>MPI rank 0</code>, allowing them to access the global <code>total_sum</code> variable directly. However, if work stealing is enabled, callback tasks may be stolen and executed on other MPI processes, where the global <code>total_sum</code> variable is not shared.</p></div></div><div class="admonition is-info" id="Note-be172af382eacb7a"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-be172af382eacb7a" title="Permalink"></a></header><div class="admonition-body"><p>The global variable <code>total_sum</code> should be protected by a <code>ReentrantLock</code> to ensure thread-safe updates when multiple worker threads of the master process execute callbacks concurrently.</p></div></div><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function cb(result::Int)
+  global total_sum
+
+  lock(sum_lock) do
+      total_sum += result
+  end
+end
+
+function work(x::Int)::Int
+  x^2
+end
+
+function main()
+  global total_sum = 0
+  global sum_lock = ReentrantLock()
+
+  ntasks = 20
+
+  data = 1:ntasks
+
+  tasks = [Torc.submit(work, x; callback = cb, async_callback = false) for x in data]
+
+  Torc.wait(tasks)
+
+  @assert total_sum == Base.sum(x^2 for x in 1:ntasks)
+end
+
+Torc.init(main)</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../runtime/">« Runtime Engine</a><a class="docs-footer-nextpage" href="../scheduling/">Task Scheduling »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 24 December 2026 13:57">Thursday 24 December 2026</span>. Using Julia version 1.12.7.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>

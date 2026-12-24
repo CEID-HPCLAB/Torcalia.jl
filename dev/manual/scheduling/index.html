@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Task Scheduling · Torcalia.jl</title><meta name="title" content="Task Scheduling · Torcalia.jl"/><meta property="og:title" content="Task Scheduling · Torcalia.jl"/><meta property="twitter:title" content="Task Scheduling · Torcalia.jl"/><meta name="description" content="Documentation for Torcalia.jl."/><meta property="og:description" content="Documentation for Torcalia.jl."/><meta property="twitter:description" content="Documentation for Torcalia.jl."/><meta property="og:url" content="https://ceid-hpclab.github.io/Torcalia.jl/manual/scheduling/"/><meta property="twitter:url" content="https://ceid-hpclab.github.io/Torcalia.jl/manual/scheduling/"/><link rel="canonical" href="https://ceid-hpclab.github.io/Torcalia.jl/manual/scheduling/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script><link href="../../assets/torcalia.css" rel="stylesheet" type="text/css"/></head><body><div id="documenter"><nav class="docs-sidebar"><a class="docs-logo" href="../../"><img class="docs-light-only" src="../../assets/logo.gif" alt="Torcalia.jl logo"/><img class="docs-dark-only" src="../../assets/logo-dark.gif" alt="Torcalia.jl logo"/></a><div class="docs-package-name"><span class="docs-autofit"><a href="../../">Torcalia.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Getting Started</span><ul><li><a class="tocitem" href="../../getting_started/installation/">Installation</a></li><li><a class="tocitem" href="../../getting_started/first_steps/">First Steps</a></li></ul></li><li><span class="tocitem">Manual</span><ul><li><a class="tocitem" href="../runtime/">Runtime Engine</a></li><li><a class="tocitem" href="../tasks/">Tasks and Futures</a></li><li class="is-active"><a class="tocitem" href>Task Scheduling</a><ul class="internal"><li><a class="tocitem" href="#Scheduling-Policies"><span>Scheduling Policies</span></a></li><li><a class="tocitem" href="#Work-Stealing-Control"><span>Work-Stealing Control</span></a></li><li><a class="tocitem" href="#Examples"><span>Examples</span></a></li></ul></li><li><a class="tocitem" href="../nested/">Nested Parallelism</a></li><li><a class="tocitem" href="../skeletons/">Algorithmic Skeletons</a></li><li><a class="tocitem" href="../spmd/">SPMD and MPI Interoperability</a></li><li><a class="tocitem" href="../shared_memory/">MPI Shared-Memory Windows</a></li><li><a class="tocitem" href="../argodsm/">Distributed Shared Memory</a></li><li><a class="tocitem" href="../workers/">Dynamic Worker Management</a></li><li><a class="tocitem" href="../configuration/">Configuration</a></li></ul></li><li><span class="tocitem">Explanation</span><ul><li><a class="tocitem" href="../../explanation/architecture/">Software Architecture</a></li></ul></li><li><span class="tocitem">Developer Guide</span><ul><li><a class="tocitem" href="../../developer/testing/">Testing</a></li></ul></li><li><a class="tocitem" href="../../citation/">Citation</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Manual</a></li><li class="is-active"><a href>Task Scheduling</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Task Scheduling</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/docs/src/manual/scheduling.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Task-Scheduling"><a class="docs-heading-anchor" href="#Task-Scheduling">Task Scheduling</a><a id="Task-Scheduling-1"></a><a class="docs-heading-anchor-permalink" href="#Task-Scheduling" title="Permalink"></a></h1><h2 id="Scheduling-Policies"><a class="docs-heading-anchor" href="#Scheduling-Policies">Scheduling Policies</a><a id="Scheduling-Policies-1"></a><a class="docs-heading-anchor-permalink" href="#Scheduling-Policies" title="Permalink"></a></h2><pre><code class="language-julia hljs">set_scheduling_policy(policy::Symbol, weights::Union{Vector{Int}, Nothing} = nothing)</code></pre><p>Sets the task scheduling policy used by the <code>Torcalia</code> runtime.</p><p>The <code>policy</code> argument specifies the scheduling policy and must be one of the following <code>Symbols</code>:</p><ul><li><p><code>:ROUND_ROBIN</code>: Distributes tasks across MPI processes in a round-robin (cyclic) fashion.</p></li><li><p><code>:WRR</code>: Distributes tasks according to the specified <code>weights</code>, with one weight per MPI process.</p></li><li><p><code>:LOCAL</code>: Assigns each task to the MPI process that submitted it.</p></li><li><p><code>:RANDOM</code>: Assigns each task to a randomly selected MPI process.</p></li></ul><p>The <code>weights</code> argument is used only when <code>policy</code> is <code>:WRR</code>. It must be a vector of integers, with each element specifying the relative computational capacity of the corresponding MPI node. These weights determine the proportion of tasks assigned to each node.</p><p>For example, given four MPI nodes and weights <code>[1, 1, 2, 3]</code>, tasks are distributed according to a <code>1:1:2:3</code> ratio. Thus, nodes <code>0</code> and <code>1</code> receive an equal share of tasks, node <code>2</code> receives twice as many tasks as either node <code>0</code> or node <code>1</code>, and node <code>3</code> receives three times as many tasks, assuming a sufficiently large number of tasks (see <a href="#Task-Scheduling-Policies">Task Scheduling Policies</a>).</p><p>For all other policies, <code>weights</code> is ignored.</p><div class="admonition is-success" id="Tip-26fb408c5f0b2607"><header class="admonition-header">Tip<a class="admonition-anchor" href="#Tip-26fb408c5f0b2607" title="Permalink"></a></header><div class="admonition-body"><p>Standard <em>round-robin</em> scheduling is a special case of <code>WRR</code> in which all MPI nodes are assigned an equal weight of <code>1</code>.</p></div></div><div class="admonition is-info" id="Note-21891d5afcb633cf"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-21891d5afcb633cf" title="Permalink"></a></header><div class="admonition-body"><p>For a detailed overview of the scheduling policies supported by <code>Torcalia</code>, including how to configure them using <code>Torcalia.set_scheduling_policy</code>, see <a href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/examples/scheduling-policies/set_policy.jl">this example</a>.</p></div></div><pre><code class="language-julia hljs">get_scheduling_policy()::Torcalia.DistributionPolicy</code></pre><p>Returns the task scheduling policy used by the <code>Torcalia</code> runtime environment.</p><h2 id="Work-Stealing-Control"><a class="docs-heading-anchor" href="#Work-Stealing-Control">Work-Stealing Control</a><a id="Work-Stealing-Control-1"></a><a class="docs-heading-anchor-permalink" href="#Work-Stealing-Control" title="Permalink"></a></h2><pre><code class="language-julia hljs">enable_stealing()</code></pre><p>Activates the inter-node work stealing mechanism.</p><pre><code class="language-julia hljs">disable_stealing()</code></pre><p>Deactivates the inter-node work stealing mechanism.</p><pre><code class="language-julia hljs">is_stealing_enabled()::Bool</code></pre><p>Returns <code>true</code> if the inter-node work stealing mechanism is enabled, and <code>false</code> otherwise.</p><div class="admonition is-warning" id="Warning-d35ffc0383735170"><header class="admonition-header">Warning<a class="admonition-anchor" href="#Warning-d35ffc0383735170" title="Permalink"></a></header><div class="admonition-body"><p>Work stealing is disabled by default. Call <code>Torcalia.enable_stealing</code> to activate the work-stealing mechanism.</p></div></div><div class="admonition is-success" id="Tip-742586508df91e7a"><header class="admonition-header">Tip<a class="admonition-anchor" href="#Tip-742586508df91e7a" title="Permalink"></a></header><div class="admonition-body"><p>Enabling work stealing is recommended for applications with irregular workloads.</p></div></div><h2 id="Examples"><a class="docs-heading-anchor" href="#Examples">Examples</a><a id="Examples-1"></a><a class="docs-heading-anchor-permalink" href="#Examples" title="Permalink"></a></h2><h3 id="Task-Scheduling-Policies"><a class="docs-heading-anchor" href="#Task-Scheduling-Policies">Task Scheduling Policies</a><a id="Task-Scheduling-Policies-1"></a><a class="docs-heading-anchor-permalink" href="#Task-Scheduling-Policies" title="Permalink"></a></h3><p>In the current release (<code>v0.3.0</code>), <code>Torcalia</code> supports <strong>four</strong> task scheduling policies:</p><ul><li><p><strong>Round-Robin (default)</strong>: Tasks are distributed across MPI processes in a cyclic manner. For example, with <code>8</code> tasks and <code>2</code> MPI processes, each running <code>2</code> worker threads, tasks <code>1</code>, <code>2</code>, <code>5</code>, and <code>6</code> are assigned to <code>MPI rank 0</code>, while tasks <code>3</code>, <code>4</code>, <code>7</code>, and <code>8</code> are assigned to <code>MPI rank 1</code>.</p></li><li><p><strong>Weighted Round-Robin</strong>: Tasks are distributed across MPI processes according to user-defined weights. This policy is particularly useful in heterogeneous computing environments. For example, with <code>8</code> tasks and <code>3</code> MPI processes, each running <code>2</code> worker threads, and weights of <code>1</code>, <code>1</code>, and <code>2</code> for <code>MPI ranks 0</code>, <code>1</code>, and <code>2</code>, respectively, tasks <code>1</code> and <code>5</code> are assigned to <code>MPI rank 0</code>, tasks <code>2</code> and <code>6</code> to <code>MPI rank 1</code>, and tasks <code>3</code>, <code>4</code>, <code>7</code>, and <code>8</code> to <code>MPI rank 2</code>.</p></li><li><p><strong>Local</strong>: Each task is assigned to the MPI process that submitted it.</p></li><li><p><strong>Random</strong>: Each task is assigned to a randomly selected MPI process.</p></li></ul><div class="admonition is-success" id="Tip-c374b918923bbf27"><header class="admonition-header">Tip<a class="admonition-anchor" href="#Tip-c374b918923bbf27" title="Permalink"></a></header><div class="admonition-body"><p>The task scheduling policy used by <code>Torcalia</code> can be configured either through the <code>TORCALIA_DISTRIBUTION_POLICY</code> environment variable (see <a href="../configuration/#Environment-Variables">Environment Variables</a>) or at runtime by calling <code>Torcalia.set_scheduling_policy</code> (see <a href="#Scheduling-Policies">Scheduling Policies</a>).</p></div></div><p>User-defined policies are also supported, allowing application-specific knowledge to be incorporated into runtime scheduling decisions. These policies can be provided as callable functions (<code>Function</code>) through the <code>distribution_policy</code> argument of <code>Torcalia.submit</code>. Each function must return the MPI rank to which the task being submitted will be assigned. These functions may also accept optional positional arguments.</p><div class="admonition is-info" id="Note-83a1a72b569d0bb8"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-83a1a72b569d0bb8" title="Permalink"></a></header><div class="admonition-body"><p>If the user-provided scheduling function returns an invalid MPI rank, the task is assigned according to the <em>round-robin</em> policy.</p></div></div><p>The following example launches <code>Torcalia</code> with <code>4</code> MPI processes, each running <code>1</code> worker thread, and demonstrates how <code>20</code> submitted tasks are distributed across the processes according to the selected scheduling policy.</p><ul><li><p><strong>Round-Robin</strong>: Tasks <code>1</code>, <code>5</code>, <code>9</code>, <code>13</code>, and <code>17</code> are assigned to <code>MPI rank 0</code>; Tasks <code>2</code>, <code>6</code>, <code>10</code>, <code>14</code>, and <code>18</code> to <code>MPI rank 1</code>; Tasks <code>3</code>, <code>7</code>, <code>11</code>, <code>15</code>, and <code>19</code> to <code>MPI rank 2</code>; and Tasks <code>4</code>, <code>8</code>, <code>12</code>, <code>16</code>, and <code>20</code> to <code>MPI rank 3</code>.</p></li><li><p><strong>Weighted Round-Robin (WRR)</strong>: With weights <code>[1, 6, 2, 1]</code> assigned to <code>MPI ranks 0</code>, <code>1</code>, <code>2</code>, and <code>3</code>, respectively, tasks are distributed as follows: tasks <code>1</code> and <code>11</code> are assigned to <code>MPI rank 0</code>; tasks <code>2–7</code> and <code>12–17</code> to <code>MPI rank 1</code>; tasks <code>8</code>, <code>9</code>, <code>18</code>, and <code>19</code> to <code>MPI rank 2</code>; and tasks <code>10</code> and <code>20</code> to <code>MPI rank 3</code>.</p></li><li><p><strong>Local</strong>: All tasks remain on <code>MPI rank 0</code>, which submits them. Since work stealing is disabled, worker threads on the other MPI processes cannot steal these tasks.</p></li><li><p><strong>Random</strong>: Tasks are assigned to MPI processes randomly.</p></li><li><p><strong>Custom scheduling policy:</strong> The user-defined scheduling function (<code>custom_scheduling_policy</code>) distributes tasks across <code>4</code> MPI processes based on their indices, assigning even-indexed tasks alternately to <code>MPI ranks 0</code> and <code>1</code>, and odd-indexed tasks alternately to <code>MPI ranks 2</code> and <code>3</code>. The resulting distribution is as follows:</p><table><tr><th style="text-align: center">Even-indexed tasks</th><th style="text-align: center">Odd-indexed tasks</th></tr><tr><td style="text-align: center"><code>MPI rank 0</code> → <code>[2, 6, 10, 14, 18]</code></td><td style="text-align: center"><code>MPI rank 2</code> → <code>[1, 5, 9, 13, 17]</code></td></tr><tr><td style="text-align: center"><code>MPI rank 1</code> → <code>[4, 8, 12, 16, 20]</code></td><td style="text-align: center"><code>MPI rank 3</code> → <code>[3, 7, 11, 15, 19]</code></td></tr></table></li></ul><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function work(x::Int)::Int
+  node_id = Torc.node_id()
+
+  local_worker_id = Torc.worker_local_id()
+
+  sleep(0.5)
+
+  y = x^2
+
+  println(&quot;[MPI Rank: $node_id, Worker thread local ID: $local_worker_id, Task: $x] Work: input = $x, output = $y.&quot;)
+
+  y
+end
+
+function custom_scheduling_policy(task_id::Int)::Int
+  if iseven(task_id)
+      return mod(task_id ÷ 2 - 1, 2)
+  end
+
+  2 + mod((task_id - 1) ÷ 2, 2)
+end
+
+&quot;&quot;&quot;
+Round-Robin:
+┌──────────┬────────────────────┬───────┬──────┐
+│ MPI rank │       Tasks        │ Count │  %   │
+├──────────┼────────────────────┼───────┼──────┤
+│    0     │ [1, 5, 9, 13, 17]  │   5   │ 25%  │
+│    1     │ [2, 6, 10, 14, 18] │   5   │ 25%  │
+│    2     │ [3, 7, 11, 15, 19] │   5   │ 25%  │
+│    3     │ [4, 8, 12, 16, 20] │   5   │ 25%  │
+└──────────┴────────────────────┴───────┴──────┘
+
+Weighted Round-Robin (WRR):
+┌──────────┬──────────────────────────┬───────┬──────┐
+│ MPI rank │           Tasks          │ Count │  %   │
+├──────────┼──────────────────────────┼───────┼──────┤
+│    0     │ [1, 11]                  │   2   │ 10%  │
+│    1     │ [2, 3, 4, 5, 6, 7,       │       │      │
+│          │  12, 13, 14, 15, 16, 17] │  12   │ 60%  │
+│    2     │ [8, 9, 18, 19]           │   4   │ 20%  │
+│    3     │ [10, 20]                 │   2   │ 10%  │
+└──────────┴──────────────────────────┴───────┴──────┘
+
+Local:
+┌──────────┬──────────────────────────────────────┬───────┬──────┐
+│ MPI rank │                 Tasks                │ Count │  %   │
+├──────────┼──────────────────────────────────────┼───────┼──────┤
+│    0     │ [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,  │  20   │ 100% │
+│          │  12, 13, 14, 15, 16, 17, 18, 19, 20] │       │      │
+│    1     │ []                                   │   0   │  0%  │
+│    2     │ []                                   │   0   │  0%  │
+│    3     │ []                                   │   0   │  0%  │
+└──────────┴──────────────────────────────────────┴───────┴──────┘
+
+Custom Scheduling Policy:
+┌──────────┬────────────────────┬───────┬──────┐
+│ MPI rank │        Tasks       │ Count │  %   │
+├──────────┼────────────────────┼───────┼──────┤
+│    0     │ [2, 6, 10, 14, 18] │   5   │ 25%  │
+│    1     │ [4, 8, 12, 16, 20] │   5   │ 25%  │
+│    2     │ [1, 5, 9, 13, 17]  │   5   │ 25%  │
+│    3     │ [3, 7, 11, 15, 19] │   5   │ 25%  │
+└──────────┴────────────────────┴───────┴──────┘
+&quot;&quot;&quot;
+
+function main()
+  ntasks = 20
+
+  inputs = 1:ntasks
+
+  println(&quot;Submitting $ntasks tasks. Scheduling policy: $(Torc.get_scheduling_policy()).&quot;)
+
+  tasks = [Torc.submit(work, x) for x in inputs]
+
+  Torc.wait(tasks)
+
+  @assert all(Torc.result(task) == inputs[i]^2 for (i, task) in enumerate(tasks))
+
+  weights = [1, 6, 2, 1]
+
+  Torc.set_scheduling_policy(:WRR, weights)
+
+  println(&quot;\nSubmitting $ntasks tasks. Scheduling policy: \
+            $(Torc.get_scheduling_policy()) with weights $weights.&quot;)
+
+  tasks = [Torc.submit(work, x) for x in inputs]
+
+  Torc.wait(tasks)
+
+  @assert all(Torc.result(task) == inputs[i]^2 for (i, task) in enumerate(tasks))
+
+  Torc.set_scheduling_policy(:LOCAL)
+
+  println(&quot;\nSubmitting $ntasks tasks. Scheduling policy: $(Torc.get_scheduling_policy()).&quot;)
+
+  tasks = [Torc.submit(work, x) for x in inputs]
+
+  Torc.wait(tasks)
+
+  @assert all(Torc.result(task) == inputs[i]^2 for (i, task) in enumerate(tasks))
+
+  Torc.set_scheduling_policy(:RANDOM)
+
+  println(&quot;\nSubmitting $ntasks tasks. Scheduling policy: $(Torc.get_scheduling_policy()).&quot;)
+
+  tasks = [Torc.submit(work, x) for x in inputs]
+
+  Torc.wait(tasks)
+
+  @assert all(Torc.result(task) == inputs[i]^2 for (i, task) in enumerate(tasks))
+
+  println(&quot;\nSubmitting $ntasks tasks with custom scheduling policy.&quot;)
+
+  tasks = [Torc.submit(work, x; distribution_policy = (custom_scheduling_policy, x)) for x in inputs]
+
+  Torc.wait(tasks)
+
+  @assert all(Torc.result(task) == inputs[i]^2 for (i, task) in enumerate(tasks))
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>4</code> MPI processes and <code>1</code> worker thread per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 4 julia --project=&lt;path/to/julia/environment&gt; --threads 2,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Submitting 20 tasks. Scheduling policy: ROUND_ROBIN.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 1] Work: input = 1, output = 1.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 4] Work: input = 4, output = 16.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 3] Work: input = 3, output = 9.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 2] Work: input = 2, output = 4.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 5] Work: input = 5, output = 25.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 8] Work: input = 8, output = 64.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 7] Work: input = 7, output = 49.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 6] Work: input = 6, output = 36.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 9] Work: input = 9, output = 81.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 12] Work: input = 12, output = 144.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 11] Work: input = 11, output = 121.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 10] Work: input = 10, output = 100.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 13] Work: input = 13, output = 169.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 16] Work: input = 16, output = 256.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 15] Work: input = 15, output = 225.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 14] Work: input = 14, output = 196.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 17] Work: input = 17, output = 289.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 20] Work: input = 20, output = 400.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 19] Work: input = 19, output = 361.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 18] Work: input = 18, output = 324.
+
+Submitting 20 tasks. Scheduling policy: WRR with weights [1, 6, 2, 1].
+[MPI Rank: 0, Worker thread local ID: 1, Task: 1] Work: input = 1, output = 1.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 2] Work: input = 2, output = 4.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 10] Work: input = 10, output = 100.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 8] Work: input = 8, output = 64.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 11] Work: input = 11, output = 121.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 3] Work: input = 3, output = 9.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 9] Work: input = 9, output = 81.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 20] Work: input = 20, output = 400.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 4] Work: input = 4, output = 16.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 18] Work: input = 18, output = 324.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 5] Work: input = 5, output = 25.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 19] Work: input = 19, output = 361.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 6] Work: input = 6, output = 36.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 7] Work: input = 7, output = 49.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 12] Work: input = 12, output = 144.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 13] Work: input = 13, output = 169.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 14] Work: input = 14, output = 196.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 15] Work: input = 15, output = 225.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 16] Work: input = 16, output = 256.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 17] Work: input = 17, output = 289.
+
+Submitting 20 tasks. Scheduling policy: LOCAL.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 1] Work: input = 1, output = 1.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 2] Work: input = 2, output = 4.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 3] Work: input = 3, output = 9.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 4] Work: input = 4, output = 16.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 5] Work: input = 5, output = 25.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 6] Work: input = 6, output = 36.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 7] Work: input = 7, output = 49.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 8] Work: input = 8, output = 64.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 9] Work: input = 9, output = 81.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 10] Work: input = 10, output = 100.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 11] Work: input = 11, output = 121.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 12] Work: input = 12, output = 144.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 13] Work: input = 13, output = 169.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 14] Work: input = 14, output = 196.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 15] Work: input = 15, output = 225.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 16] Work: input = 16, output = 256.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 17] Work: input = 17, output = 289.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 18] Work: input = 18, output = 324.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 19] Work: input = 19, output = 361.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 20] Work: input = 20, output = 400.
+
+Submitting 20 tasks. Scheduling policy: RANDOM.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 2] Work: input = 2, output = 4.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 3] Work: input = 3, output = 9.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 1] Work: input = 1, output = 1.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 12] Work: input = 12, output = 144.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 6] Work: input = 6, output = 36.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 4] Work: input = 4, output = 16.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 7] Work: input = 7, output = 49.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 17] Work: input = 17, output = 289.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 11] Work: input = 11, output = 121.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 5] Work: input = 5, output = 25.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 18] Work: input = 18, output = 324.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 19] Work: input = 19, output = 361.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 8] Work: input = 8, output = 64.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 9] Work: input = 9, output = 81.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 10] Work: input = 10, output = 100.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 13] Work: input = 13, output = 169.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 14] Work: input = 14, output = 196.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 15] Work: input = 15, output = 225.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 16] Work: input = 16, output = 256.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 20] Work: input = 20, output = 400.
+
+Submitting 20 tasks with custom scheduling policy.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 2] Work: input = 2, output = 4.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 1] Work: input = 1, output = 1.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 4] Work: input = 4, output = 16.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 3] Work: input = 3, output = 9.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 6] Work: input = 6, output = 36.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 5] Work: input = 5, output = 25.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 8] Work: input = 8, output = 64.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 7] Work: input = 7, output = 49.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 10] Work: input = 10, output = 100.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 9] Work: input = 9, output = 81.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 12] Work: input = 12, output = 144.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 11] Work: input = 11, output = 121.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 14] Work: input = 14, output = 196.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 13] Work: input = 13, output = 169.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 16] Work: input = 16, output = 256.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 15] Work: input = 15, output = 225.
+[MPI Rank: 0, Worker thread local ID: 1, Task: 18] Work: input = 18, output = 324.
+[MPI Rank: 2, Worker thread local ID: 1, Task: 17] Work: input = 17, output = 289.
+[MPI Rank: 1, Worker thread local ID: 1, Task: 20] Work: input = 20, output = 400.
+[MPI Rank: 3, Worker thread local ID: 1, Task: 19] Work: input = 19, output = 361.
+Torcalia [node 0]: created = 100, executed = 36, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 3]: created = 0, executed = 14, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [node 1]: created = 0, executed = 25, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [node 2]: created = 0, executed = 25, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 1.891s, average execution time = 0.449s</code></pre><h3 id="Task-Prioritization"><a class="docs-heading-anchor" href="#Task-Prioritization">Task Prioritization</a><a id="Task-Prioritization-1"></a><a class="docs-heading-anchor-permalink" href="#Task-Prioritization" title="Permalink"></a></h3><p>Priority-based task scheduling is supported through three priority levels: <code>high</code>, <code>medium</code>, and <code>low</code>. Tasks are scheduled according to their priority level, with higher-priority tasks taking precedence over lower-priority ones as worker threads become available.</p><div class="admonition is-info" id="Important-d4e3d11d231e194c"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-d4e3d11d231e194c" title="Permalink"></a></header><div class="admonition-body"><p>Tasks default to <code>low</code> priority unless otherwise specified.</p></div></div><p>The following example submits <code>12</code> tasks, all executing the same task function, which takes approximately one second to complete. The tasks are submitted in ascending priority order: four with <code>low</code> priority, followed by four with <code>medium</code> priority and four with <code>high</code> priority.</p><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function work(i::Int, p::Torc.TaskPriorityLevel)
+  sleep(1)
+
+  println(&quot;Node $(Torc.node_id()): Task $i finished (priority = $(p.level)).&quot;)
+end
+
+function main()
+  println(&quot;Submitting 12 tasks: 4 low, 4 medium, 4 high priority.&quot;)
+
+  priorities = vcat(
+      fill(Torc.TaskPriority.low, 4),
+      fill(Torc.TaskPriority.medium, 4),
+      fill(Torc.TaskPriority.high, 4)
+  )
+
+  tasks = Torc.Future[]
+
+  for (i, p) in enumerate(priorities)
+      push!(tasks, Torc.submit(work, i, p; priority = p))
+  end
+
+  Torc.wait(tasks)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>1</code> worker thread per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 2,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Submitting 12 tasks: 4 low, 4 medium, 4 high priority.
+Node 1: Task 2 finished (priority = low).
+Node 0: Task 9 finished (priority = high).
+Node 1: Task 10 finished (priority = high).
+Node 0: Task 11 finished (priority = high).
+Node 1: Task 12 finished (priority = high).
+Node 0: Task 5 finished (priority = medium).
+Node 1: Task 6 finished (priority = medium).
+Node 0: Task 7 finished (priority = medium).
+Node 1: Task 8 finished (priority = medium).
+Node 0: Task 1 finished (priority = low).
+Node 1: Task 4 finished (priority = low).
+Node 0: Task 3 finished (priority = low).
+Torcalia [node 0]: created = 12, executed = 6, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 6, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 2.681s, average execution time = 1.006s</code></pre><div class="admonition is-info" id="Note-20f6febeae2d4f0b"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-20f6febeae2d4f0b" title="Permalink"></a></header><div class="admonition-body"><p>Tasks are submitted in ascending priority order (<code>low</code>, <code>medium</code>, then <code>high</code>) and distributed cyclically across the two MPI processes: odd-numbered tasks are assigned to rank 0, while even-numbered tasks are assigned to rank 1.</p><p>Note that the first task to finish (<code>Task 2</code>) has low priority. This is due to the different execution states of the two worker threads.</p><p>The master worker (the worker thread on <code>MPI rank 0</code>) submits all tasks before entering its dispatch loop through <code>Torcalia.wait(tasks)</code>. By that point, all tasks assigned to its local workpile are available, allowing it to execute them in priority order: <code>high</code>, <code>medium</code>, then <code>low</code>.</p><p>In contrast, the worker on <code>MPI rank 1</code> is already idle in its dispatch loop, waiting for incoming tasks. When task <code>2</code> arrives, it starts executing immediately, since no higher-priority task are yet available in its local workpile. While task 2 is running, the master worker continues submitting the remaining tasks assigned to <code>MPI rank 1</code> (<code>4</code>, <code>6</code>, <code>8</code>, <code>10</code> and <code>12</code>). By the time task <code>2</code> finishes, these tasks are available in the local workpile of <code>MPI rank 1</code>, allowing the worker to execute them in priority order: <code>high</code>, <code>medium</code>, then <code>low</code>.</p></div></div><div class="admonition is-info" id="Important-5ed49db215eaac1a"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-5ed49db215eaac1a" title="Permalink"></a></header><div class="admonition-body"><p>By default, the <code>Torcalia</code> runtime employs a <em>round-robin</em> task scheduling policy.</p></div></div><h3 id="Task-Pinning"><a class="docs-heading-anchor" href="#Task-Pinning">Task Pinning</a><a id="Task-Pinning-1"></a><a class="docs-heading-anchor-permalink" href="#Task-Pinning" title="Permalink"></a></h3><p>In the <code>Torcalia</code> runtime, tasks can be pinned to specific MPI processes to control where they execute. This is useful when data locality or resource affinity is important.</p><p>Task pinning is configured by setting the <code>node</code> argument in the <code>submit</code> call to the MPI rank of the process on which the task should execute.</p><div class="admonition is-info" id="Important-b3206b79d985142c"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-b3206b79d985142c" title="Permalink"></a></header><div class="admonition-body"><p>When work stealing is enabled, pinned tasks can still be stolen by idle nodes unless <code>forced_node = true</code> is set. This ensures that tasks execute exclusively on their assigned node.</p></div></div><p>The following example illustrates three scenarios, with all tasks submitted to <code>node 0</code>:</p><ul><li><p><code>Case 1</code>: Pinned to <code>node 0</code>, work stealing disabled: All tasks remain on <code>node 0</code>, while the other nodes remain idle.</p></li><li><p><code>Case 2</code>: Pinned to <code>node 0</code>, work stealing enabled: Idle nodes can steal pending tasks from <code>node 0</code>.</p></li><li><p><code>Case 3</code>: Pinned to <code>node 0</code>, work stealing enabled, <code>forced_node = true</code>: All tasks execute exclusively on <code>node 0</code>, even when work stealing is enabled.</p></li></ul><div class="admonition is-info" id="Note-9d9c720a462888c7"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-9d9c720a462888c7" title="Permalink"></a></header><div class="admonition-body"><p>This example assumes that each cluster node runs a single MPI process. Therefore, the terms MPI process and node are used interchangeably.</p></div></div><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function work(x::Int)::Int
+  sleep(0.2)
+
+  y = x * x
+
+  println(&quot;Node $(Torc.node_id()) (worker thread $(Torc.worker_local_id())): work (input = $x, output = $y)&quot;)
+
+  y
+end
+
+function main()
+  ntasks = 4
+
+  println(&quot;\nCase 1: Pinned to node 0, work stealing disabled (default).&quot;)
+
+  tasks = [Torc.submit(work, i; node = 0) for i in 1:ntasks]
+  Torc.wait(tasks)
+
+  Torc.enable_stealing() # Enables the inter-node work stealing mechanism
+  println(&quot;\nCase 2: Pinned to node 0, work stealing enabled and forced_node = false (tasks can be stolen).&quot;)
+
+  tasks = [Torc.submit(work, i; node = 0) for i in 1:ntasks]
+  Torc.wait(tasks)
+
+  println(&quot;\nCase 3: Pinned to node 0, work stealing enabled and forced_node = true (tasks cannot be stolen).&quot;)
+
+  tasks = [Torc.submit(work, i; node = 0, forced_node = true) for i in 1:ntasks]
+  Torc.wait(tasks)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>4</code> MPI processes and <code>1</code> worker thread per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 4 julia --project=&lt;path/to/julia/environment&gt; --threads 2,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+
+Case 1: Pinned to node 0, work stealing disabled (default).
+Node 0 (worker thread 1): work (input = 1, output = 1)
+Node 0 (worker thread 1): work (input = 2, output = 4)
+Node 0 (worker thread 1): work (input = 3, output = 9)
+Node 0 (worker thread 1): work (input = 4, output = 16)
+
+Case 2: Pinned to node 0, work stealing enabled and forced_node = false (tasks can be stolen).
+Node 0 (worker thread 1): work (input = 1, output = 1)
+Node 1 (worker thread 1): work (input = 4, output = 16)
+Node 2 (worker thread 1): work (input = 3, output = 9)
+Node 3 (worker thread 1): work (input = 2, output = 4)
+
+Case 3: Pinned to node 0, work stealing enabled and forced_node = true (tasks cannot be stolen).
+Node 0 (worker thread 1): work (input = 1, output = 1)
+Node 0 (worker thread 1): work (input = 2, output = 4)
+Node 0 (worker thread 1): work (input = 3, output = 9)
+Node 0 (worker thread 1): work (input = 4, output = 16)
+Torcalia [node 0]: created = 12, executed = 9, stole = 0, stolen = 3, steal_attempts = 4, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 1, stole = 1, stolen = 0, steal_attempts = 14, max_queue_depth = 0
+Torcalia [node 2]: created = 0, executed = 1, stole = 1, stolen = 0, steal_attempts = 14, max_queue_depth = 0
+Torcalia [node 3]: created = 0, executed = 1, stole = 1, stolen = 0, steal_attempts = 14, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.270s, average execution time = 0.154s</code></pre><h3 id="Work-Stealing"><a class="docs-heading-anchor" href="#Work-Stealing">Work Stealing</a><a id="Work-Stealing-1"></a><a class="docs-heading-anchor-permalink" href="#Work-Stealing" title="Permalink"></a></h3><p>This example demonstrates how <code>Torcalia</code> uses <em>work stealing</em> to provide <strong>adaptive load balancing</strong>, achieving efficient resource utilization even for highly irregular workloads.</p><p>The master process spawns <code>16</code> tasks that compute the fourth powers of the integers from <code>1</code> to <code>16</code>. To simulate an imbalanced workload, tasks assigned to even-ranked MPI processes (<code>0</code>, <code>2</code>, <code>4</code>, ...) incur an artificial delay of <code>2</code> seconds, while those assigned to odd-ranked MPI processes (<code>1</code>, <code>3</code>, <code>5</code>, ...) execute without delay.</p><p>The example compares the following two scenarios:</p><ul><li><p><code>Case 1</code>: Tasks are initially distributed according to the <code>round-robin</code> scheduling policy. When workers become idle, they can steal tasks from other MPI processes that still have work to do (<strong>Work Stealing Enabled</strong>).</p></li><li><p><code>Case 2</code>: Tasks are distributed according to the same <code>round-robin</code> policy, but, this time, the work stealing mechanism is disabled. As a result, tasks remain on their initially assigned MPI processes, even when some workers become idle while others are still busy (<strong>Work Stealing Disabled</strong>).</p></li></ul><div class="admonition is-info" id="Important-43a1286e37d2e5ff"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-43a1286e37d2e5ff" title="Permalink"></a></header><div class="admonition-body"><p>To demonstrate the impact of inter-node work stealing, launch <code>Torcalia</code> with <strong>at least two</strong> MPI processes and exactly <strong>one</strong> worker thread per process.</p></div></div><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function work(x::Int)::Int
+  (x - 1) % 2 == 0 ? sleep(2) : nothing
+
+  y = x^4
+
+  println(&quot;Node $(Torc.node_id()) (worker thread \
+          $(Torc.worker_local_id())): work (input = $x, output = $y)&quot;)
+
+  y
+end
+
+function main()
+  ntasks = 16
+
+  Torc.enable_stealing()
+
+  println(&quot;Case 1: Submitting $ntasks tasks with work stealing enabled.&quot;)
+
+  t0 = Torc.gettime()
+
+  tasks = [Torc.submit(work, i) for i in 1:ntasks]
+
+  Torc.wait(tasks)
+
+  elapsed = Torc.gettime() - t0
+
+  println(&quot;Total elapsed time (Case 1): $(round(elapsed, digits = 3)) seconds.&quot;)
+
+  @assert all(Torc.result(task) == (Torc.input(task)[1])^4 for task in tasks)
+
+  Torc.disable_stealing()
+
+  println(&quot;\nCase 2: Submitting $ntasks tasks with work stealing disabled.&quot;)
+
+  t0 = Torc.gettime()
+
+  tasks = [Torc.submit(work, i) for i in 1:ntasks]
+
+  Torc.wait(tasks)
+
+  elapsed = Torc.gettime() - t0
+
+  println(&quot;Total elapsed time (Case 2): $(round(elapsed, digits = 3)) seconds.&quot;)
+
+  @assert all(Torc.result(task) == (Torc.input(task)[1])^4 for task in tasks)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>4</code> MPI processes and <code>1</code> worker thread per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 4 julia --project=&lt;path/to/julia/environment&gt; --threads 2,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Case 1: Submitting 16 tasks with work stealing enabled.
+Node 3 (worker thread 1): work (input = 8, output = 4096)
+Node 3 (worker thread 1): work (input = 12, output = 20736)
+Node 3 (worker thread 1): work (input = 16, output = 65536)
+Node 1 (worker thread 1): work (input = 4, output = 256)
+Node 1 (worker thread 1): work (input = 2, output = 16)
+Node 1 (worker thread 1): work (input = 6, output = 1296)
+Node 1 (worker thread 1): work (input = 10, output = 10000)
+Node 1 (worker thread 1): work (input = 14, output = 38416)
+Node 0 (worker thread 1): work (input = 1, output = 1)
+Node 3 (worker thread 1): work (input = 5, output = 625)
+Node 2 (worker thread 1): work (input = 3, output = 81)
+Node 1 (worker thread 1): work (input = 9, output = 6561)
+Node 0 (worker thread 1): work (input = 13, output = 28561)
+Node 2 (worker thread 1): work (input = 7, output = 2401)
+Node 1 (worker thread 1): work (input = 11, output = 14641)
+Node 3 (worker thread 1): work (input = 15, output = 50625)
+Total elapsed time (Case 1): 4.556 seconds.
+
+Case 2: Submitting 16 tasks with work stealing disabled.
+Node 3 (worker thread 1): work (input = 4, output = 256)
+Node 3 (worker thread 1): work (input = 8, output = 4096)
+Node 3 (worker thread 1): work (input = 12, output = 20736)
+Node 3 (worker thread 1): work (input = 16, output = 65536)
+Node 1 (worker thread 1): work (input = 2, output = 16)
+Node 1 (worker thread 1): work (input = 6, output = 1296)
+Node 1 (worker thread 1): work (input = 10, output = 10000)
+Node 1 (worker thread 1): work (input = 14, output = 38416)
+Node 0 (worker thread 1): work (input = 1, output = 1)
+Node 2 (worker thread 1): work (input = 3, output = 81)
+Node 0 (worker thread 1): work (input = 5, output = 625)
+Node 2 (worker thread 1): work (input = 7, output = 2401)
+Node 0 (worker thread 1): work (input = 9, output = 6561)
+Node 2 (worker thread 1): work (input = 11, output = 14641)
+Node 0 (worker thread 1): work (input = 13, output = 28561)
+Node 2 (worker thread 1): work (input = 15, output = 50625)
+Total elapsed time (Case 2): 8.059 seconds.
+Torcalia [node 0]: created = 32, executed = 6, stole = 0, stolen = 2, steal_attempts = 4, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 11, stole = 3, stolen = 0, steal_attempts = 11, max_queue_depth = 0
+Torcalia [node 2]: created = 0, executed = 6, stole = 0, stolen = 2, steal_attempts = 9, max_queue_depth = 0
+Torcalia [node 3]: created = 0, executed = 9, stole = 2, stolen = 1, steal_attempts = 11, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 0.901s, average execution time = 0.803s</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../tasks/">« Tasks and Futures</a><a class="docs-footer-nextpage" href="../nested/">Nested Parallelism »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 24 December 2026 13:57">Thursday 24 December 2026</span>. Using Julia version 1.12.7.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>

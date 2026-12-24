@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Dynamic Worker Management · Torcalia.jl</title><meta name="title" content="Dynamic Worker Management · Torcalia.jl"/><meta property="og:title" content="Dynamic Worker Management · Torcalia.jl"/><meta property="twitter:title" content="Dynamic Worker Management · Torcalia.jl"/><meta name="description" content="Documentation for Torcalia.jl."/><meta property="og:description" content="Documentation for Torcalia.jl."/><meta property="twitter:description" content="Documentation for Torcalia.jl."/><meta property="og:url" content="https://ceid-hpclab.github.io/Torcalia.jl/manual/workers/"/><meta property="twitter:url" content="https://ceid-hpclab.github.io/Torcalia.jl/manual/workers/"/><link rel="canonical" href="https://ceid-hpclab.github.io/Torcalia.jl/manual/workers/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script><link href="../../assets/torcalia.css" rel="stylesheet" type="text/css"/></head><body><div id="documenter"><nav class="docs-sidebar"><a class="docs-logo" href="../../"><img class="docs-light-only" src="../../assets/logo.gif" alt="Torcalia.jl logo"/><img class="docs-dark-only" src="../../assets/logo-dark.gif" alt="Torcalia.jl logo"/></a><div class="docs-package-name"><span class="docs-autofit"><a href="../../">Torcalia.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Getting Started</span><ul><li><a class="tocitem" href="../../getting_started/installation/">Installation</a></li><li><a class="tocitem" href="../../getting_started/first_steps/">First Steps</a></li></ul></li><li><span class="tocitem">Manual</span><ul><li><a class="tocitem" href="../runtime/">Runtime Engine</a></li><li><a class="tocitem" href="../tasks/">Tasks and Futures</a></li><li><a class="tocitem" href="../scheduling/">Task Scheduling</a></li><li><a class="tocitem" href="../nested/">Nested Parallelism</a></li><li><a class="tocitem" href="../skeletons/">Algorithmic Skeletons</a></li><li><a class="tocitem" href="../spmd/">SPMD and MPI Interoperability</a></li><li><a class="tocitem" href="../shared_memory/">MPI Shared-Memory Windows</a></li><li><a class="tocitem" href="../argodsm/">Distributed Shared Memory</a></li><li class="is-active"><a class="tocitem" href>Dynamic Worker Management</a><ul class="internal"><li><a class="tocitem" href="#Example"><span>Example</span></a></li></ul></li><li><a class="tocitem" href="../configuration/">Configuration</a></li></ul></li><li><span class="tocitem">Explanation</span><ul><li><a class="tocitem" href="../../explanation/architecture/">Software Architecture</a></li></ul></li><li><span class="tocitem">Developer Guide</span><ul><li><a class="tocitem" href="../../developer/testing/">Testing</a></li></ul></li><li><a class="tocitem" href="../../citation/">Citation</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Manual</a></li><li class="is-active"><a href>Dynamic Worker Management</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Dynamic Worker Management</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/CEID-HPCLAB/Torcalia.jl/blob/main/docs/src/manual/workers.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Dynamic-Worker-Management"><a class="docs-heading-anchor" href="#Dynamic-Worker-Management">Dynamic Worker Management</a><a id="Dynamic-Worker-Management-1"></a><a class="docs-heading-anchor-permalink" href="#Dynamic-Worker-Management" title="Permalink"></a></h1><pre><code class="language-julia hljs">add_worker(; num_procs::Int = 1, weights::Union{Vector{Int}, Nothing} = nothing)</code></pre><p>Launches additional MPI processes in the <code>Torcalia</code> runtime environment.</p><p>The <code>num_procs</code> parameter specifies the number of new MPI processes to launch.</p><p>The <code>weights</code> parameter is an optional vector of integers specifying the weight for each new process, which is required if the selected distribution policy is <em>weighted round-robin</em> (<code>WRR</code>). The length of <code>weights</code> must match <code>num_procs</code>.</p><div class="admonition is-info" id="Important-c6797f02b353327d"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-c6797f02b353327d" title="Permalink"></a></header><div class="admonition-body"><p>Each new MPI process is launched with the same number of Julia threads as the MPI processes used to initially launch the <code>Torcalia</code> runtime environment.</p></div></div><pre><code class="language-julia hljs">remove_worker(; node_id::Int)</code></pre><p>Removes the specified MPI process from the <code>Torcalia</code> runtime environment.</p><p>The <code>node_id</code> parameter specifies the rank of the MPI process to remove.</p><div class="admonition is-warning" id="Warning-985c31693272e507"><header class="admonition-header">Warning<a class="admonition-anchor" href="#Warning-985c31693272e507" title="Permalink"></a></header><div class="admonition-body"><p>Only MPI processes added after the initial launch of the <code>Torcalia</code> runtime environment can be removed.</p></div></div><h2 id="Example"><a class="docs-heading-anchor" href="#Example">Example</a><a id="Example-1"></a><a class="docs-heading-anchor-permalink" href="#Example" title="Permalink"></a></h2><p>This example demonstrates dynamic process management in <code>Torcalia</code> by adding and removing MPI processes at runtime.</p><p>The master process initially submits <code>16</code> tasks that compute the squares of the integers from <code>1</code> to <code>16</code>. It then adds two MPI processes and executes the same set of tasks again. Next, it removes one MPI process and re-executes the tasks to demonstrate the effect of process removal on execution time. In each case, the wall-clock time required to complete the submitted set of tasks is printed.</p><div class="admonition is-warning" id="Warning-7187956c643b29c9"><header class="admonition-header">Warning<a class="admonition-anchor" href="#Warning-7187956c643b29c9" title="Permalink"></a></header><div class="admonition-body"><p>The initial processes of the MPI communicator cannot be removed.</p></div></div><div class="admonition is-info" id="Important-d3c1df021c6a74c1"><header class="admonition-header">Important<a class="admonition-anchor" href="#Important-d3c1df021c6a74c1" title="Permalink"></a></header><div class="admonition-body"><p>This example assumes that <code>Torcalia</code> is launched with 2 MPI processes.</p></div></div><div class="admonition is-info" id="Note-f945b588cc846162"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-f945b588cc846162" title="Permalink"></a></header><div class="admonition-body"><p>Each task introduces an artificial delay of <code>2</code> seconds to illustrate the impact of adding and removing MPI processes on overall execution time.</p></div></div><pre><code class="language-julia hljs">import Torcalia as Torc
+
+function work(x::Int)::Int
+  sleep(2)
+
+  y = x^2
+
+  println(&quot;Work: input = $x, output = $y \
+            on worker thread $(Torc.worker_local_id()) of node $(Torc.node_id()).&quot;)
+  y
+end
+
+function main()
+  ntasks = 16
+
+  inputs = 1:ntasks
+
+  t0 = Torc.gettime()
+
+  tasks = [Torc.submit(work, x) for x in inputs]
+
+  Torc.wait(tasks)
+
+  elapsed = Torc.gettime()- t0
+
+  @assert all(Torc.result(task) == inputs[i]^2 for (i, task) in enumerate(tasks))
+
+  println(&quot;\nTotal elapsed time: $(round(elapsed, digits = 3)) seconds with $(Torc.num_nodes()) MPI processes \
+              and $(Torc.num_local_workers()) Julia worker threads per process.&quot;)
+
+  num_new_procs = 2
+
+  Torc.add_worker(; num_procs = num_new_procs)
+
+  println(&quot;\nAdded $num_new_procs new MPI processes. Total MPI processes: $(Torc.num_nodes()).&quot;)
+
+  t0 = Torc.gettime()
+
+  tasks = [Torc.submit(work, x) for x in inputs]
+
+  Torc.wait(tasks)
+
+  elapsed = Torc.gettime()- t0
+
+  @assert all(Torc.result(task) == inputs[i]^2 for (i, task) in enumerate(tasks))
+
+  println(&quot;\nTotal elapsed time: $(round(elapsed, digits = 3)) seconds with $(Torc.num_nodes()) MPI processes \
+              and $(Torc.num_local_workers()) Julia worker threads per process.&quot;)
+
+  remove_node_rank = 3
+
+  Torc.remove_worker(; node_id = remove_node_rank)
+
+  println(&quot;\nRemoved MPI process with rank: $remove_node_rank. Total MPI processes: $(Torc.num_nodes()).&quot;)
+
+  t0 = Torc.gettime()
+
+  tasks = [Torc.submit(work, x) for x in inputs]
+
+  Torc.wait(tasks)
+
+  elapsed = Torc.gettime()- t0
+
+  @assert all(Torc.result(task) == inputs[i]^2 for (i, task) in enumerate(tasks))
+
+  println(&quot;\nTotal elapsed time: $(round(elapsed, digits = 3)) seconds with $(Torc.num_nodes()) MPI processes \
+              and $(Torc.num_local_workers()) Julia worker threads per process.&quot;)
+end
+
+Torc.init(main)</code></pre><p>Example output when launching the <code>Torcalia</code> runtime with <code>2</code> MPI processes and <code>2</code> worker threads per process:</p><pre><code class="language-console hljs">$ mpiexecjl -np 2 julia --project=&lt;path/to/julia/environment&gt; --threads 3,0 &lt;path/to/script&gt;.jl
+Torcalia: main starts
+Work: input = 1, output = 1 on worker thread 2 of node 0.
+Work: input = 2, output = 4 on worker thread 1 of node 0.
+Work: input = 3, output = 9 on worker thread 2 of node 1.
+Work: input = 4, output = 16 on worker thread 1 of node 1.
+Work: input = 5, output = 25 on worker thread 2 of node 0.
+Work: input = 6, output = 36 on worker thread 1 of node 0.
+Work: input = 7, output = 49 on worker thread 1 of node 1.
+Work: input = 8, output = 64 on worker thread 2 of node 1.
+Work: input = 9, output = 81 on worker thread 2 of node 0.
+Work: input = 10, output = 100 on worker thread 1 of node 0.
+Work: input = 11, output = 121 on worker thread 1 of node 1.
+Work: input = 12, output = 144 on worker thread 2 of node 1.
+Work: input = 13, output = 169 on worker thread 2 of node 0.
+Work: input = 14, output = 196 on worker thread 1 of node 0.
+Work: input = 16, output = 256 on worker thread 2 of node 1.
+Work: input = 15, output = 225 on worker thread 1 of node 1.
+
+Total elapsed time: 8.491 seconds with 2 MPI processes and 2 Julia worker threads per process.
+
+Added 2 new MPI processes. Total MPI processes: 4.
+Work: input = 1, output = 1 on worker thread 2 of node 0.
+Work: input = 3, output = 9 on worker thread 1 of node 1.
+Work: input = 4, output = 16 on worker thread 2 of node 1.
+Work: input = 5, output = 25 on worker thread 2 of node 2.
+Work: input = 7, output = 49 on worker thread 2 of node 3.
+Work: input = 8, output = 64 on worker thread 1 of node 3.
+Work: input = 2, output = 4 on worker thread 1 of node 0.
+Work: input = 6, output = 36 on worker thread 1 of node 2.
+Work: input = 9, output = 81 on worker thread 2 of node 0.
+Work: input = 11, output = 121 on worker thread 1 of node 1.
+Work: input = 12, output = 144 on worker thread 2 of node 1.
+Work: input = 13, output = 169 on worker thread 2 of node 2.
+Work: input = 15, output = 225 on worker thread 2 of node 3.
+Work: input = 16, output = 256 on worker thread 1 of node 3.
+Work: input = 10, output = 100 on worker thread 1 of node 0.
+Work: input = 14, output = 196 on worker thread 1 of node 2.
+
+Total elapsed time: 4.648 seconds with 4 MPI processes and 2 Julia worker threads per process.
+
+Torcalia: [node 3]: created = 0, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+2026-10-28 15:37:14.493 [runtime.logger INFO] MPI node 3 shut down successfully
+
+Removed MPI process with rank: 3. Total MPI processes: 3.
+Work: input = 5, output = 25 on worker thread 2 of node 0.
+Work: input = 3, output = 9 on worker thread 2 of node 2.
+Work: input = 1, output = 1 on worker thread 1 of node 1.
+Work: input = 4, output = 16 on worker thread 1 of node 2.
+Work: input = 6, output = 36 on worker thread 1 of node 0.
+Work: input = 2, output = 4 on worker thread 2 of node 1.
+Work: input = 11, output = 121 on worker thread 2 of node 0.
+Work: input = 9, output = 81 on worker thread 2 of node 2.
+Work: input = 7, output = 49 on worker thread 1 of node 1.
+Work: input = 10, output = 100 on worker thread 1 of node 2.
+Work: input = 12, output = 144 on worker thread 1 of node 0.
+Work: input = 8, output = 64 on worker thread 2 of node 1.
+Work: input = 15, output = 225 on worker thread 2 of node 2.
+Work: input = 16, output = 256 on worker thread 1 of node 2.
+Work: input = 13, output = 169 on worker thread 1 of node 1.
+Work: input = 14, output = 196 on worker thread 2 of node 1.
+
+Total elapsed time: 6.057 seconds with 3 MPI processes and 2 Julia worker threads per process.
+Torcalia [node 0]: created = 48, executed = 16, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 1
+Torcalia [node 1]: created = 0, executed = 18, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [node 2]: created = 0, executed = 10, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [tasks]: average pending time = 1.770s, average execution time = 1.913s</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../argodsm/">« Distributed Shared Memory</a><a class="docs-footer-nextpage" href="../configuration/">Configuration »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 24 December 2026 13:57">Thursday 24 December 2026</span>. Using Julia version 1.12.7.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
