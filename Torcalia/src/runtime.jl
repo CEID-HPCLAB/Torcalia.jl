@@ -672,10 +672,15 @@ end
     _run_main(func::Function)
 
 Runs the application's main function `func`, aborting all MPI processes if it throws (see `_task_failed`).
+
+Once `func` returns, waits for the tasks that it submitted and did not wait for, so that the runtime does not shut down
+while they are still pending.
 """
 function _run_main(func::Function)
     try
         func()
+
+        wait()
     catch err
         _task_failed("the main function", err, catch_backtrace())
     end

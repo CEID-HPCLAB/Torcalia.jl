@@ -114,4 +114,24 @@ end
         @test count("Torcalia loaded", output) == 2
         @test occursin("requires at least 2 threads", output)
     end
+
+    @testset "tasks that the main function did not wait for are executed" begin
+        # Without the implicit wait at the end of the main function, the tasks queued on rank 0 were lost at shutdown
+        code = """
+            import Torcalia as Torc
+
+            mark(i) = (sleep(0.2); println("task \$i ran"))
+
+            Torc.init() do
+                foreach(i -> Torc.submit(mark, i; node = i % 2, forced_node = true), 1:4)
+            end
+        """
+
+        status, output = run_program(code, 2; timeout = 120)
+
+        status == :passed || println(output)
+
+        @test status == :passed
+        @test all(i -> occursin("task $i ran", output), 1:4)
+    end
 end
