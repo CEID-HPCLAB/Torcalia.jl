@@ -1,11 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)"
-      srcset="https://ghrb.waren.build/render/banner?header=%21%5Bicon+src%3D%22https%3A%2F%2Fraw.githubusercontent.com%2FCEID-HPCLAB%2FTorcalia.jl%2Fmain%2Fdocs%2FLogo_dark.png%22+w%3D%22130%25%22%5D+Torcalia.jl&bg=161B22-21262D&color=E6EDF3&headerfont=Fraunces">
-    <source media="(prefers-color-scheme: light)"
-      srcset="https://ghrb.waren.build/render/banner?header=%21%5Bicon+src%3D%22https%3A%2F%2Fraw.githubusercontent.com%2FCEID-HPCLAB%2FTorcalia.jl%2Fmain%2Fdocs%2FLogo_light.png%22+w%3D%22130%25%22%5D+Torcalia.jl&bg=FFF9F7-FFF0EA&color=1F2328&headerfont=Fraunces">
-    <img alt="Torcalia.jl" width="100%"
-      src="https://ghrb.waren.build/render/banner?header=%21%5Bicon+src%3D%22https%3A%2F%2Fraw.githubusercontent.com%2FCEID-HPCLAB%2FTorcalia.jl%2Fmain%2Fdocs%2FLogo_light.png%22+w%3D%22130%25%22%5D+Torcalia.jl&bg=FFF9F7-FFF0EA&color=1F2328&headerfont=Fraunces">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/Banner_dark.gif">
+    <source media="(prefers-color-scheme: light)" srcset="docs/Banner_light.gif">
+    <img alt="Torcalia.jl" width="100%" src="docs/Banner_light.gif">
   </picture>
 </p>
 
@@ -16,6 +13,7 @@
 [![ArgoDSM](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml/badge.svg?branch=ArgoDSM)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml)
 [![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/ArgoDSM/graph/badge.svg)](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)<br>
+[![Docs](https://img.shields.io/badge/docs-dev-D9532B.svg)](https://ceid-hpclab.github.io/Torcalia.jl/dev/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.24469593.svg)](https://doi.org/10.5281/zenodo.24469593)
 [![Release](https://img.shields.io/github/v/release/CEID-HPCLAB/Torcalia.jl?color=orange)](https://github.com/CEID-HPCLAB/Torcalia.jl/releases/latest)
@@ -248,7 +246,7 @@ bash build.sh
 ```
 
 > [!NOTE]
-> The compiled libraries are placed in `Torcalia/argodsm/src/libs`.
+> The compiled libraries are placed in `Torcalia/src/argodsm/lib`.
 
 > [!NOTE]
 > To disable `ArgoDSM` runtime statistics, set the `ARGO_PRINT_STATISTICS` environment variable to `0` before launching the application.
@@ -364,7 +362,7 @@ Torcalia.init(main)
 > Calling `Torcalia.init(main)` initializes the tasking library and runs the primary application task (`main`) on the main thread of the master process (`MPI rank 0`).
 
 
-#### An MPI Process with a worker thread
+#### An MPI process with a worker thread
 
 This execution mode is similar to sequential execution, except that task functions are submitted for asynchronous (*deferred*) execution. No MPI communication is involved, as tasks are enqueued directly in the local task queue. When `wait` is called, the main task (`main`) suspends, and the worker thread starts executing the child tasks. Once all child tasks have completed, the main task resumes and prints the results.
 
@@ -488,8 +486,8 @@ Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s
 | Suite | Coverage |
 |:-----:|:--------:|
 | [`aqua.jl`](./Torcalia/test/suites/aqua.jl) | Code quality checks with [Aqua.jl](https://github.com/JuliaTesting/Aqua.jl): method ambiguities, type piracy, stale dependencies, compat bounds, undefined exports, persistent tasks |
-| [`startup.jl`](./Torcalia/test/suites/startup.jl) | Checks performed when the package is loaded (e.g., rejection of interactive threads) |
-| [`failures.jl`](./Torcalia/test/suites/failures.jl) | Failure handling: a failing manager thread aborts all MPI processes with a diagnostic instead of hanging |
+| [`startup.jl`](./Torcalia/test/suites/startup.jl) | Checks of the thread configuration and of the use of the API before the runtime is launched (e.g., rejection of interactive threads by `init`), and loading of the package without changing the logging of the application |
+| [`failures.jl`](./Torcalia/test/suites/failures.jl) | Failure handling: a failing manager thread, task, or main function aborts all MPI processes with a diagnostic instead of hanging, too few threads per MPI process are reported by `init`, and the tasks that the main function did not wait for are executed before shutdown |
 | [`unit.jl`](./Torcalia/test/suites/unit.jl) | Public API, configuration, thread-safe priority queue, lock-free and allocation-free polling of empty queues, work-stealing victim selection, matched receive and steal-half policy, scheduling-policy parsing, task assignment, timing statistics, logger (single process, runtime not launched) |
 | [`tasks.jl`](./Torcalia/test/suites/tasks.jl) | Task submission and synchronization, positional/keyword arguments, data dependencies (task DAGs), nested parallelism, callbacks, task priorities, task descriptor construction, release of completed tasks (memory) |
 | [`skeletons.jl`](./Torcalia/test/suites/skeletons.jl) | `map`, `starmap`, `reduce`, `mapReduce`, `filter`, `mapPairs`, `mapPairsReduce`, `scan`, `map_async`, `starmap_async` |
@@ -515,10 +513,10 @@ The test suite is continuously validated on the following platforms:
 
 | Operating system | Julia | MPI implementation |
 |:----------------:|:-----:|:------------------:|
-| Linux (Ubuntu, x86-64) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
-| macOS (Apple Silicon) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
+| Linux (Ubuntu, x86-64) | 1.11, 1.12, 1.13, 1.14 (pre-release) | MPICH (via `MPICH_jll`) |
+| macOS (Apple Silicon) | 1.11, 1.12, 1.13, 1.14 (pre-release) | MPICH (via `MPICH_jll`) |
 
-The test suite runs automatically on GitHub Actions ([`CI.yml`](./.github/workflows/CI.yml)) for Julia `1.11` and `1.12` on Linux and macOS on every push and pull request, and the code coverage is reported to [Codecov](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl). All examples are executed by the [`Examples.yml`](./.github/workflows/Examples.yml) workflow.
+The test suite runs automatically on GitHub Actions ([`CI.yml`](./.github/workflows/CI.yml)) for Julia `1.11`, `1.12`, and `1.13`, and for the `1.14` pre-release, on Linux and macOS on every push and pull request, and the code coverage is reported to [Codecov](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl). All examples are executed by the [`Examples.yml`](./.github/workflows/Examples.yml) workflow.
 
 ## Software Architecture
 
@@ -735,7 +733,7 @@ Additional routines are provided for engine setup, querying the runtime environm
 
   The `weights` argument is used only when `policy` is `:WRR`. It must be a vector of integers, with each element specifying the relative computational capacity of the corresponding MPI node. These weights determine the proportion of tasks assigned to each node.
   
-  For example, given four MPI nodes and weights `[1, 1, 2, 3]`, tasks are distributed according to a `1:1:2:3` ratio. Thus, node `0` and `1` receive an equal share of tasks, node `2` receives twice as many tasks as either node `0` or node `1`, and node `3` receives three tasks as many tasks, assuming a sufficiently large number of tasks (see [Task Scheduling Policies](#task-scheduling-policies)).
+  For example, given four MPI nodes and weights `[1, 1, 2, 3]`, tasks are distributed according to a `1:1:2:3` ratio. Thus, node `0` and `1` receive an equal share of tasks, node `2` receives twice as many tasks as either node `0` or node `1`, and node `3` receives three times as many tasks, assuming a sufficiently large number of tasks (see [Task Scheduling Policies](#task-scheduling-policies)).
 
   For all other policies, `weights` is ignored.
 
@@ -2141,8 +2139,8 @@ Thread 1 on node 0: Work input = 3, output = 9
 Thread 1 on node 0: Callback 2 -> Result = 9
 Thread 1 on node 1: Work input = 2, output = 4
 Thread 1 on node 1: Work input = 4, output = 16
-Thread 2 on node 0: Callback 1 -> Result = 4
-Thread 2 on node 0: Callback 1 -> Result = 16
+Thread 1 on node 0: Callback 1 -> Result = 4
+Thread 1 on node 0: Callback 1 -> Result = 16
 Task 1: 1² = 1.
 Task 2: 2² = 4.
 Task 3: 3² = 9.
@@ -2153,9 +2151,9 @@ Torcalia [tasks]: average pending time = 0.179s, average execution time = 0.007s
 ```
 
 > [!NOTE]
-> By design, the manager thread of each MPI process is the thread with the highest ID. Since each process in this example is started with two threads, the manager thread has ID `2`.
+> By design, the manager thread of each MPI process is the thread with the highest ID. Since each process in this example is started with two threads, the manager thread has ID `2`, and it does not execute user code.
 >
-> As the output shows, two callbacks are executed by the manager thread of `MPI rank 0`. This is the **only** case in which a manager thread executes user code. When a task is submitted on one rank but executed on another, its result is returned to the manager thread of the submitting rank. If the task has a synchronous callback (`async_callback = false`), the manager thread executes the callback immediately upon receiving the result. Since all tasks in this example are submitted on `rank 0`, the callbacks associated with the two tasks executed on `rank 1` are invoked by the manager thread of `rank 0`.
+> When a task is submitted on one rank but executed on another, its result is returned to the manager thread of the submitting rank. If the task has a synchronous callback (`async_callback = false`), the manager thread does not execute the callback itself, so that it keeps serving MPI messages. Instead, it enqueues the callback as a high-priority task on its own rank, where a worker thread executes it. The task is marked as completed once its callback has been executed. Since all tasks in this example are submitted on `rank 0`, the callbacks of the two tasks executed on `rank 1` are executed by worker thread `1` of `rank 0`.
 
 #### Reduction Operations
 
@@ -2849,6 +2847,8 @@ function main()
   results = Torc.starmap(work, data; chunksize = chunksize, args = (a, b))
 
   @assert results == [(x + y + a) * b for (x, y) in data]
+
+  println("Resulting vector: $results.")
 end
 
 Torc.init(main)
