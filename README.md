@@ -246,7 +246,7 @@ bash build.sh
 ```
 
 > [!NOTE]
-> The compiled libraries are placed in `Torcalia/argodsm/src/libs`.
+> The compiled libraries are placed in `Torcalia/src/argodsm/lib`.
 
 > [!NOTE]
 > To disable `ArgoDSM` runtime statistics, set the `ARGO_PRINT_STATISTICS` environment variable to `0` before launching the application.
@@ -362,7 +362,7 @@ Torcalia.init(main)
 > Calling `Torcalia.init(main)` initializes the tasking library and runs the primary application task (`main`) on the main thread of the master process (`MPI rank 0`).
 
 
-#### An MPI Process with a worker thread
+#### An MPI process with a worker thread
 
 This execution mode is similar to sequential execution, except that task functions are submitted for asynchronous (*deferred*) execution. No MPI communication is involved, as tasks are enqueued directly in the local task queue. When `wait` is called, the main task (`main`) suspends, and the worker thread starts executing the child tasks. Once all child tasks have completed, the main task resumes and prints the results.
 
@@ -486,8 +486,8 @@ Torcalia [tasks]: average pending time = 0.621s, average execution time = 1.007s
 | Suite | Coverage |
 |:-----:|:--------:|
 | [`aqua.jl`](./Torcalia/test/suites/aqua.jl) | Code quality checks with [Aqua.jl](https://github.com/JuliaTesting/Aqua.jl): method ambiguities, type piracy, stale dependencies, compat bounds, undefined exports, persistent tasks |
-| [`startup.jl`](./Torcalia/test/suites/startup.jl) | Checks performed when the package is loaded (e.g., rejection of interactive threads) |
-| [`failures.jl`](./Torcalia/test/suites/failures.jl) | Failure handling: a failing manager thread aborts all MPI processes with a diagnostic instead of hanging |
+| [`startup.jl`](./Torcalia/test/suites/startup.jl) | Checks of the thread configuration and of the use of the API before the runtime is launched (e.g., rejection of interactive threads by `init`), and loading of the package without changing the logging of the application |
+| [`failures.jl`](./Torcalia/test/suites/failures.jl) | Failure handling: a failing manager thread, task, or main function aborts all MPI processes with a diagnostic instead of hanging, too few threads per MPI process are reported by `init`, and the tasks that the main function did not wait for are executed before shutdown |
 | [`unit.jl`](./Torcalia/test/suites/unit.jl) | Public API, configuration, thread-safe priority queue, lock-free and allocation-free polling of empty queues, work-stealing victim selection, matched receive and steal-half policy, scheduling-policy parsing, task assignment, timing statistics, logger (single process, runtime not launched) |
 | [`tasks.jl`](./Torcalia/test/suites/tasks.jl) | Task submission and synchronization, positional/keyword arguments, data dependencies (task DAGs), nested parallelism, callbacks, task priorities, task descriptor construction, release of completed tasks (memory) |
 | [`skeletons.jl`](./Torcalia/test/suites/skeletons.jl) | `map`, `starmap`, `reduce`, `mapReduce`, `filter`, `mapPairs`, `mapPairsReduce`, `scan`, `map_async`, `starmap_async` |
@@ -513,10 +513,10 @@ The test suite is continuously validated on the following platforms:
 
 | Operating system | Julia | MPI implementation |
 |:----------------:|:-----:|:------------------:|
-| Linux (Ubuntu, x86-64) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
-| macOS (Apple Silicon) | 1.11, 1.12 | MPICH (via `MPICH_jll`) |
+| Linux (Ubuntu, x86-64) | 1.11, 1.12, 1.13, 1.14 (pre-release) | MPICH (via `MPICH_jll`) |
+| macOS (Apple Silicon) | 1.11, 1.12, 1.13, 1.14 (pre-release) | MPICH (via `MPICH_jll`) |
 
-The test suite runs automatically on GitHub Actions ([`CI.yml`](./.github/workflows/CI.yml)) for Julia `1.11` and `1.12` on Linux and macOS on every push and pull request, and the code coverage is reported to [Codecov](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl). All examples are executed by the [`Examples.yml`](./.github/workflows/Examples.yml) workflow.
+The test suite runs automatically on GitHub Actions ([`CI.yml`](./.github/workflows/CI.yml)) for Julia `1.11`, `1.12`, and `1.13`, and for the `1.14` pre-release, on Linux and macOS on every push and pull request, and the code coverage is reported to [Codecov](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl). All examples are executed by the [`Examples.yml`](./.github/workflows/Examples.yml) workflow.
 
 ## Software Architecture
 
@@ -733,7 +733,7 @@ Additional routines are provided for engine setup, querying the runtime environm
 
   The `weights` argument is used only when `policy` is `:WRR`. It must be a vector of integers, with each element specifying the relative computational capacity of the corresponding MPI node. These weights determine the proportion of tasks assigned to each node.
   
-  For example, given four MPI nodes and weights `[1, 1, 2, 3]`, tasks are distributed according to a `1:1:2:3` ratio. Thus, node `0` and `1` receive an equal share of tasks, node `2` receives twice as many tasks as either node `0` or node `1`, and node `3` receives three tasks as many tasks, assuming a sufficiently large number of tasks (see [Task Scheduling Policies](#task-scheduling-policies)).
+  For example, given four MPI nodes and weights `[1, 1, 2, 3]`, tasks are distributed according to a `1:1:2:3` ratio. Thus, node `0` and `1` receive an equal share of tasks, node `2` receives twice as many tasks as either node `0` or node `1`, and node `3` receives three times as many tasks, assuming a sufficiently large number of tasks (see [Task Scheduling Policies](#task-scheduling-policies)).
 
   For all other policies, `weights` is ignored.
 
