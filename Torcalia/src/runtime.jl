@@ -1613,7 +1613,7 @@ i.e., the queues containing tasks assigned to the current MPI process, skipping 
 Tasks are dequeued according to the following scheduling policy:
     1. Medium and high-priority tasks are dequeued from `torcalia_priority_queue`, with higher-priority tasks served first.
     2. If the priority queue is empty, general-purpose tasks, i.e., those assigned the default priority, are dequeued from `torcalia_queue`, 
-       Among these tasks, tasks from lower spawning levels (i.e., fine-grained/innermost tasks) are prioritized, 
+       Among these tasks, tasks from higher spawning levels (i.e., coarse-grained/outermost tasks) are prioritized,
        while tasks at the same level are retrieved in FIFO order. 
 """
 @inline function dequeue_steal()
@@ -3293,7 +3293,7 @@ function remove_worker(; node_id::Int)
         _local = Float64[pending_sum, pending_cnt, exec_sum, exec_cnt]
 
         println(Crayon(foreground = :green)(
-            @sprintf("Torcalia: [node %d]: created = %d, executed = %d, stole = %d, stolen = %d, steal_attempts = %d, max_queue_depth = %d",
+            @sprintf("Torcalia [node %d]: created = %d, executed = %d, stole = %d, stolen = %d, steal_attempts = %d, max_queue_depth = %d",
                         ctx[].rank, created, executed, stole, torcalia_stolen[], steal_attempts, max_queue_depth)
         ))
 

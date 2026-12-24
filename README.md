@@ -2050,7 +2050,7 @@ Work: input = 14, output = 196 on worker thread 1 of node 2.
 
 Total elapsed time: 4.648 seconds with 4 MPI processes and 2 Julia worker threads per process.
 
-Torcalia: [node 3]: created = 0, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
+Torcalia [node 3]: created = 0, executed = 4, stole = 0, stolen = 0, steal_attempts = 0, max_queue_depth = 0
 2026-10-28 15:37:14.493 [runtime.logger INFO] MPI node 3 shut down successfully
 
 Removed MPI process with rank: 3. Total MPI processes: 3.
