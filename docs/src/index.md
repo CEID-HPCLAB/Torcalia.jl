@@ -4,6 +4,12 @@
 
 By combining intra-node **work sharing** with inter-node **work stealing**, Torcalia provides **adaptive load balancing**, achieving efficient resource utilization across both regular and irregular workloads. Moreover, tasks can be nested arbitrarily, enabling applications to exploit **multiple levels** of parallelism, while the runtime engine can dynamically switch to the native Single Program Multiple Data (SPMD) programming model for direct integration of MPI code. Beyond the task-based paradigm, Torcalia supports **skeletal programming**, offering high-level abstractions that facilitate the implementation of parallel applications at scale.
 
+```@raw html
+<video src="assets/demo.mp4" controls autoplay loop muted playsinline preload="metadata" style="width: 100%; border-radius: 8px;"></video>
+```
+
+*A one-minute tour of Torcalia.jl.*
+
 > For a detailed description of the AMT programming model, runtime architecture, and implementation of `Torcalia.jl` please refer to our [preprint](https://arxiv.org/pdf/2611.30776).
 
 ## Asynchronous Many-Task (AMT) Parallelism
