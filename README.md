@@ -13,7 +13,8 @@
 [![ArgoDSM](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml/badge.svg?branch=ArgoDSM)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml)
 [![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/ArgoDSM/graph/badge.svg)](https://app.codecov.io/gh/CEID-HPCLAB/Torcalia.jl/tree/ArgoDSM)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)<br>
-[![Docs](https://img.shields.io/badge/docs-dev-D9532B.svg)](https://ceid-hpclab.github.io/Torcalia.jl/dev/)
+[![Docs: stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://ceid-hpclab.github.io/Torcalia.jl/stable/)
+[![Docs: dev](https://img.shields.io/badge/docs-dev-D9532B.svg)](https://ceid-hpclab.github.io/Torcalia.jl/dev/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.24469593.svg)](https://doi.org/10.5281/zenodo.24469593)
 [![Release](https://img.shields.io/github/v/release/CEID-HPCLAB/Torcalia.jl?color=orange)](https://github.com/CEID-HPCLAB/Torcalia.jl/releases/latest)
@@ -184,20 +185,14 @@ Overall, `Torcalia` aims to extend Julia's HPC ecosystem by providing a **portab
 > [!IMPORTANT]
 > `Torcalia` has been tested with Julia `version 1.11`, `1.12`, and `1.13`, and with the `1.14` pre-release. Ensure that one of these versions is installed on your system before proceeding.
 
-Clone the repository and navigate to the project directory:
+Clone the `ArgoDSM` branch of the repository and navigate to the project directory:
 ```bash
-git clone https://github.com/CEID-HPCLAB/Torcalia.jl.git
+git clone --branch ArgoDSM https://github.com/CEID-HPCLAB/Torcalia.jl.git
 cd Torcalia.jl
 ```
 
-Alternatively, to use `Torcalia` in your own Julia project without cloning the repository, add it directly from GitHub:
-```julia
-julia> using Pkg
-julia> Pkg.add(url = "https://github.com/CEID-HPCLAB/Torcalia.jl", subdir = "Torcalia", rev = "v0.3.0")
-```
-
 > [!NOTE]
-> `Pkg.add` records the source of the package in the `[sources]` section of your project's `Project.toml`, pinned to the given release (`rev`). The examples, the experiments and the `ArgoDSM` integration require a clone of the repository.
+> The `ArgoDSM` integration requires a clone of this branch, since the `ArgoDSM` library is built from source (see [ArgoDSM Integration](#argodsm-integration)). The `Torcalia` package in the Julia General Registry, installed with `Pkg.add("Torcalia")`, does not include it.
 
 ### Dependencies
 
@@ -1636,7 +1631,7 @@ Torcalia [tasks]: average pending time = 0.270s, average execution time = 0.154s
 
 ### Task Scheduling Policies
 
-In the current release (`v0.3.0`), `Torcalia` supports **four** task scheduling policies:
+In the current release (`v1.0.0`), `Torcalia` supports **four** task scheduling policies:
 
 - **Round-Robin (default)**: Tasks are distributed across MPI processes in a cyclic manner. For example, with `8` tasks and `2` MPI processes, each running `2` worker threads, tasks `1`, `2`, `5`, and `6` are assigned to `MPI rank 0`, while tasks `3`, `4`, `7`, and `8` are assigned to `MPI rank 1`.
 
