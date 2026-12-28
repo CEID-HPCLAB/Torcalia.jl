@@ -2,6 +2,11 @@
 
 This page summarizes the changes of each release of `Torcalia`. The complete list of changes is available on the [releases page](https://github.com/CEID-HPCLAB/Torcalia.jl/releases) of the repository.
 
+## v1.0.1
+
+- The installation instructions use `Pkg.add("Torcalia")`, since `Torcalia` is registered in the Julia General Registry. The instructions of `v1.0.0` installed `v0.3.0` from GitHub.
+- The documentation has badges for its stable and development versions, and the README of the package links to the stable documentation.
+
 ## v1.0.0
 
 This release marks `Torcalia` as stable: from now on, changes follow [semantic versioning](https://semver.org/), and breaking changes are made only in major releases. It is the first release registered in the Julia General Registry.
