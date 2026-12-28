@@ -3,7 +3,8 @@
 [![CI](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/CI.yml)
 [![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)<br>
-[![Docs](https://img.shields.io/badge/docs-dev-D9532B.svg)](https://ceid-hpclab.github.io/Torcalia.jl/dev/)
+[![Docs: stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://ceid-hpclab.github.io/Torcalia.jl/stable/)
+[![Docs: dev](https://img.shields.io/badge/docs-dev-D9532B.svg)](https://ceid-hpclab.github.io/Torcalia.jl/dev/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -73,11 +74,11 @@ The last three lines are the runtime statistics, which every `Torcalia` applicat
 
 ## Documentation
 
-The [documentation](https://ceid-hpclab.github.io/Torcalia.jl/dev/) covers the installation, a step-by-step introduction, a manual for every feature, performance tips, troubleshooting, and the API reference.
+The [documentation](https://ceid-hpclab.github.io/Torcalia.jl/stable/) covers the installation, a step-by-step introduction, a manual for every feature, performance tips, troubleshooting, and the API reference.
 
 ## Citation
 
-If you use `Torcalia` in your research, please cite it as described in the [documentation](https://ceid-hpclab.github.io/Torcalia.jl/dev/citation/).
+If you use `Torcalia` in your research, please cite it as described in the [documentation](https://ceid-hpclab.github.io/Torcalia.jl/stable/citation/).
 
 ## License
 

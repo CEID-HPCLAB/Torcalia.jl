@@ -13,7 +13,8 @@
 [![ArgoDSM](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml/badge.svg?branch=ArgoDSM)](https://github.com/CEID-HPCLAB/Torcalia.jl/actions/workflows/ArgoDSM.yml)
 [![codecov](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/CEID-HPCLAB/Torcalia.jl)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)<br>
-[![Docs](https://img.shields.io/badge/docs-dev-D9532B.svg)](https://ceid-hpclab.github.io/Torcalia.jl/dev/)
+[![Docs: stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://ceid-hpclab.github.io/Torcalia.jl/stable/)
+[![Docs: dev](https://img.shields.io/badge/docs-dev-D9532B.svg)](https://ceid-hpclab.github.io/Torcalia.jl/dev/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.30776-b31b1b.svg)](https://arxiv.org/abs/2611.30776)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.24469593.svg)](https://doi.org/10.5281/zenodo.24469593)
 [![Release](https://img.shields.io/github/v/release/CEID-HPCLAB/Torcalia.jl?color=orange)](https://github.com/CEID-HPCLAB/Torcalia.jl/releases/latest)
@@ -190,14 +191,14 @@ git clone https://github.com/CEID-HPCLAB/Torcalia.jl.git
 cd Torcalia.jl
 ```
 
-Alternatively, to use `Torcalia` in your own Julia project without cloning the repository, add it directly from GitHub:
+Alternatively, to use `Torcalia` in your own Julia project without cloning the repository, add it from the Julia General Registry:
 ```julia
 julia> using Pkg
-julia> Pkg.add(url = "https://github.com/CEID-HPCLAB/Torcalia.jl", subdir = "Torcalia", rev = "v0.3.0")
+julia> Pkg.add("Torcalia")
 ```
 
 > [!NOTE]
-> `Pkg.add` records the source of the package in the `[sources]` section of your project's `Project.toml`, pinned to the given release (`rev`). The examples, the experiments and the `ArgoDSM` integration require a clone of the repository.
+> The examples, the experiments, and the `ArgoDSM` integration require a clone of the repository.
 
 ### Dependencies
 

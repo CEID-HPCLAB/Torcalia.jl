@@ -9,14 +9,14 @@ git clone https://github.com/CEID-HPCLAB/Torcalia.jl.git
 cd Torcalia.jl
 ```
 
-Alternatively, to use `Torcalia` in your own Julia project without cloning the repository, add it directly from GitHub:
+Alternatively, to use `Torcalia` in your own Julia project without cloning the repository, add it from the Julia General Registry:
 ```julia
 julia> using Pkg
-julia> Pkg.add(url = "https://github.com/CEID-HPCLAB/Torcalia.jl", subdir = "Torcalia", rev = "v0.3.0")
+julia> Pkg.add("Torcalia")
 ```
 
 !!! note
-    `Pkg.add` records the source of the package in the `[sources]` section of your project's `Project.toml`, pinned to the given release (`rev`). The examples, the experiments and the `ArgoDSM` integration require a clone of the repository.
+    The examples, the experiments, and the `ArgoDSM` integration require a clone of the repository.
 
 ## Dependencies
 
