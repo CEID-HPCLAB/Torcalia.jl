@@ -133,8 +133,13 @@ run_torcalia_tests("skeletons") do
         @test Torc.scan(scan_op, data; chunksize = 10, mode = "exclusive") == [0; cumsum(data[1:end-1])]
         
         @test Torc.scan(scan_op, data; chunksize = 7) == cumsum(data)
-        
         @test Torc.scan(scan_op, data) == cumsum(data)
+
+        @test Torc.scan(max, [-5, -3, -4, -1]; chunksize = 2) == [-5, -3, -3, -1]
+        @test Torc.scan(mul, collect(1:8); chunksize = 3) == cumprod(1:8)
+
+        @test Torc.scan(mul, collect(1:8); chunksize = 3, mode = "exclusive", identity = 1) == [1; cumprod(1:7)]
+        @test Torc.scan(mul, ["a", "b", "c", "d", "e"]; chunksize = 2) == ["a", "ab", "abc", "abcd", "abcde"]
     end
 
     @testset "map_async / starmap_async" begin

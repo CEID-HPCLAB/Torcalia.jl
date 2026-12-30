@@ -3260,20 +3260,14 @@ function scan(
         _total_acc[i] = func(_total_acc[i-1], _chunk_acc[i], args...; kwargs...)
     end
 
-    _offsets = [zero(T); _total_acc[1:end-1]]
+    _wrapper_offset = (c, offset) -> [func(offset, x, args...; kwargs...) for x in c]
 
-    _reduce_chunks = (c, offset, args...; kwargs...) -> begin
-        _x = collect(c); [func(x, offset, args...; kwargs...) for x in _x]
-    end
-
-    _wrapper_reduce = (x, offset) -> _reduce_chunks(x, offset, args...; kwargs...)
-    
-    futures = [submit(_wrapper_reduce, ch, off; node = node, counted = counted, forced_node = forced_node, priority = priority)
-               for (ch, off) in zip(chunk_pref, _offsets)]
+    futures = [submit(_wrapper_offset, ch, off; node = node, counted = counted, forced_node = forced_node, priority = priority)
+               for (ch, off) in zip(chunk_pref[2:end], _total_acc[1:end-1])]
 
     _waitspec(futures, false)
-    
-    results = [result(f) for f in futures]
+
+    results = [chunk_pref[1], (result(f) for f in futures)...]
 
     if mode == "inclusive"
         return vcat(results...)
