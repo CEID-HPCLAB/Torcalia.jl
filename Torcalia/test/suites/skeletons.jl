@@ -41,6 +41,8 @@ run_torcalia_tests("skeletons") do
     Random.seed!(1234)
 
     @testset "map" begin
+        @test Torc.map(plus, 1:4, 1:3) == [2, 4, 6]
+
         data = 1:1_000
         
         @test Torc.map(square, data) == data .^ 2
@@ -93,6 +95,8 @@ run_torcalia_tests("skeletons") do
     end
 
     @testset "filter" begin
+        @test Torc.filter(iseven_int, (1, 2, 3, 4)) == (2, 4)
+        
         data = 1:1_000
         
         @test Torc.filter(iseven_int, data; chunksize = 64) == collect(2:2:1_000)

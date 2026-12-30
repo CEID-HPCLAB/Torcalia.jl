@@ -2459,7 +2459,7 @@ function map(
 
     items = zip(iterables...)
 
-    chunksize = something(chunksize, max(cld(length(iterables[1]), ctx[].num_procs * TORCALIA_NUM_WORKERS[]), 1))
+    chunksize = something(chunksize, max(cld(length(items), ctx[].num_procs * TORCALIA_NUM_WORKERS[]), 1))
 
     _wrapper = x -> func(x..., args...; kwargs...)
     
@@ -2478,7 +2478,7 @@ function map(
     results = [result(t) for t in futures]
     
     flat = chunksize == 1 ? results : vcat(results...)
-    reshape(flat, size(iterables[1])...)    
+    all(x -> size(x) == size(iterables[1]), iterables) ? reshape(flat, size(iterables[1])...) : flat   
 end
 
 """
@@ -2923,7 +2923,7 @@ function filter(
     items = zip(iterables...)
     T = eltype(iterables[1])
    
-    _constr = typeof(iterables[1]) <: AbstractArray ? collect : typeof(iterables[1])
+    _constr = iterables[1] isa AbstractArray ? collect : iterables[1] isa Tuple ? Tuple : typeof(iterables[1])
 
     chunksize = something(chunksize, max(cld(length(iterables[1]), ctx[].num_procs * TORCALIA_NUM_WORKERS[]), 1))
 
