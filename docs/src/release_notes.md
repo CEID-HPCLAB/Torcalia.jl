@@ -8,6 +8,7 @@ This page summarizes the changes of each release of `Torcalia`. The complete lis
 - `scan` returns correct results for operations other than addition, e.g., `max` or `*`, and for operations that are not commutative, e.g., string concatenation. Previously, the first chunk was combined with `zero(T)`, and the total of the preceding chunks was applied as the right operand.
 - Once an MPI shared-memory window is allocated, the arguments of a task reach it unchanged. Previously, the runtime rebuilt every struct in the arguments of every task: `Future` arguments caused a `StackOverflowError`, ranges and sets failed, and mutable arguments were copied, so that the changes of a task were lost. Shared arrays are now sent as references to their windows wherever they are in a message: in collections, structs, views, closures and the results of tasks.
 - `map` over iterables of different lengths and `filter` over tuples behave as `Base.map` and `Base.filter`.
+- Waiting for a `Future` that was received from another MPI process before its task completed, e.g., as the result of a task or as a variable captured by a closure, fails with an error that explains how to avoid it. Previously, it never returned, since such a copy is never updated.
 
 ## v1.0.1
 

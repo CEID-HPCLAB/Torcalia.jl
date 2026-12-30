@@ -86,6 +86,29 @@ Since the placement of a task depends on the scheduling policy, on work stealing
 
 Each MPI process has its own copy of the global variables of the script. A task that modifies a global variable changes the copy of the process on which it runs, which is not visible to the other processes. Use the results of tasks, rather than global variables, to collect values across processes.
 
+### Futures Between MPI Processes
+
+A *future* passed to a task as an argument is a data dependency of the task (see [Task Dependencies](#Task-Dependencies)): the task is sent to another MPI process only after the task of the future has completed, so the copy that it receives holds the result.
+
+A future that reaches another MPI process in any other way, e.g., as the result of a task or as a variable captured by a closure, is a copy that is never updated. If its task had not completed when the copy was sent, waiting for it, reading its result, or passing it to a new task fails with an error. Pass futures to tasks as arguments, and return the results of tasks rather than their futures:
+
+```julia
+f = Torc.submit(work, 1)
+
+g = Torc.submit(x -> Torc.result(x) + 1, f)    # f is a dependency of g
+h = Torc.submit(() -> Torc.result(f) + 1)      # fails if h runs on another MPI process before f completes
+```
+
+!!! note
+    Waiting for a future received from another MPI process before its task completed is planned for a future release.
+
+### Child Tasks
+
+Before the runtime shuts down, the main function implicitly waits for the tasks that it submitted and did not wait for. This implicit wait does not extend to the tasks that those tasks submit: a task should wait for its child tasks, e.g., with `wait()`, since child tasks that are still pending when the main function returns may never be executed.
+
+!!! note
+    Waiting for all pending tasks before the runtime shuts down is planned for a future release.
+
 ### Concurrency
 
 Tasks of the same MPI process run concurrently on different threads. If they update shared mutable state, such as a global variable or an argument that several tasks share, the updates must be protected with a lock or performed with atomic operations, as in [Reduction Operations](#Reduction-Operations).

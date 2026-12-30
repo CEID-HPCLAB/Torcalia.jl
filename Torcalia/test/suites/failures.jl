@@ -115,6 +115,37 @@ end
         @test occursin("requires at least 2 threads", output)
     end
 
+    @testset "waiting for a Future received before its task completed fails" begin
+        for case in ("returned", "captured")
+            code = """
+                import Torcalia as Torc
+
+                inner() = (sleep(1); 42)
+                outer() = Torc.submit(inner)
+                slow() = (sleep(1); 41)
+
+                Torc.init() do
+                    if "$case" == "returned"
+                        f = Torc.result(Torc.submit(outer; node = 1, forced_node = true))
+
+                        Torc.result(f)
+                    else
+                        f = Torc.submit(slow; node = 0, forced_node = true)
+
+                        Torc.result(Torc.submit(() -> Torc.result(f) + 1; node = 1, forced_node = true))
+                    end
+                end
+            """
+
+            status, output = run_program(code, 2; timeout = 120)
+
+            status == :failed || println(output)
+
+            @test status == :failed
+            @test occursin("received from another MPI process before its task completed", output)
+        end
+    end
+
     @testset "a remote task may complete before the child tasks that it did not wait for" begin
         # The child runs on the process of its parent (1) or on another one (2), but not on that of the main function, whose
         # only worker is busy

@@ -566,7 +566,30 @@ function Serialization.serialize(s::Serialization.AbstractSerializer, f::Future)
     Serialization.serialize(s, wire)
 end
 
-Serialization.deserialize(s::Serialization.AbstractSerializer, ::Type{Future}) = Future(Serialization.deserialize(s)::Dict{Symbol, Any})
+function Serialization.deserialize(s::Serialization.AbstractSerializer, ::Type{Future})
+    wire = Serialization.deserialize(s)::Dict{Symbol, Any}
+
+    # A copy received from another MPI process is never updated: see `_check_received`
+    wire[:received] = true
+
+    Future(wire)
+end
+
+"""
+    _check_received(task::Future)
+
+Fails if `task` is a copy received from another MPI process before its task completed, e.g., as the result of a task or
+as a variable captured by a closure that runs on another process.
+"""
+@inline function _check_received(task::Future)
+    haskey(task.desc, :received) && task.desc[:state] != completed && _received_pending()
+
+    nothing
+end
+
+@noinline _received_pending() = error("this `Future` was received from another MPI process before its task completed, so it is never " *
+                                      "updated and cannot be waited for; pass a `Future` to a task as an argument rather than " *
+                                      "through a closure, and return the result of a task rather than its `Future`")
 
 @enum TaskState pending running completed
 
@@ -1832,6 +1855,8 @@ If `return_completed` is `true`, returns the `Future` objects for the completed 
 If `ref_task` is provided, it is used to identify the reference task for which the specified tasks are being waited on.
 """
 function _waitspec(tasks::Vector{Future}, return_completed::Bool; ref_task::Union{Dict{Symbol, Any}, Nothing} = nothing)
+    foreach(_check_received, tasks)
+
     main_task = isnothing(ref_task) ? _torcalia_tls_get_curr_task() : ref_task
     
     rec_tasks = Dict{UInt, Bool}(); pending_tasks = UInt[]
@@ -2109,6 +2134,8 @@ function _scan_deps!(x, task::Dict{Symbol, Any}, deps::Base.RefValue{UInt})
     _may_hold_future(typeof(x)) || return nothing
     
     if x isa Future
+        _check_received(x)
+
         lock(completed_tasks_lock) do
             if x.desc[:state] != completed
                 deps[] += 1
