@@ -27,14 +27,41 @@ const libbackend_path = joinpath(@__DIR__, "lib", "libargobackend-mpi.so")
 
 const _libargo_loaded = Ref(false)
 
+const _argo_barrier_fptr = Ref{Ptr{Cvoid}}(C_NULL)
+const _collective_alloc_fptr = Ref{Ptr{Cvoid}}(C_NULL)
+const _argo_finalize_fptr = Ref{Ptr{Cvoid}}(C_NULL)
+
 # Flag to indicate whether ArgoDSM has been initialized
 const ArgoDSM_INITIALIZED = Ref(false)
 
 function ld_libargo()
     if !_libargo_loaded[]
         Libdl.dlopen(libbackend_path, Libdl.RTLD_GLOBAL)
-        Libdl.dlopen(libargo_path, Libdl.RTLD_GLOBAL)
+        lib = Libdl.dlopen(libargo_path, Libdl.RTLD_GLOBAL)
+
+        _argo_barrier_fptr[] = Libdl.dlsym(lib, :argo_barrier)
+        _collective_alloc_fptr[] = Libdl.dlsym(lib, :collective_alloc)
+        _argo_finalize_fptr[] = Libdl.dlsym(lib, :argo_finalize)
         _libargo_loaded[] = true
+    end
+end
+
+"""
+    @_blocking_ccall fptr(args...)::RetType
+
+Calls the C function at the address `fptr`, which blocks until all MPI processes call it, as a call that is safe for
+garbage collection, from Julia 1.12 on.
+
+Otherwise, a garbage collection that another thread of the same MPI process starts meanwhile waits for the call to
+return, and the call may never return: e.g., the thread that would send the task that calls `argo_barrier` on another
+MPI process waits for the collection, while the collection waits for the barrier. The C function must not access Julia
+objects.
+"""
+macro _blocking_ccall(call)
+    @static if VERSION >= v"1.12"
+        esc(:(@ccall gc_safe = true $call))
+    else
+        esc(:(@ccall $call))
     end
 end
 
@@ -61,8 +88,10 @@ Finalizes the ArgoDSM runtime environment, releasing any resources allocated dur
 """
 function argo_finalize()
     if ArgoDSM_INITIALIZED[]
-        ccall((:argo_finalize, libargo_path), Cvoid, ())
-       ArgoDSM_INITIALIZED[]  = false
+        fptr = _argo_finalize_fptr[]
+
+        @_blocking_ccall $fptr()::Cvoid
+        ArgoDSM_INITIALIZED[]  = false
     end
 end
 atexit(argo_finalize)
@@ -96,7 +125,10 @@ Synchronizes all MPI processes in the ArgoDSM runtime environment.
 """
 function argo_barrier(tag::Int)
     ld_libargo()
-    ccall((:argo_barrier, libargo_path), Cvoid, (Cint,), tag)
+    fptr = _argo_barrier_fptr[]
+    ctag = Cint(tag)
+
+    @_blocking_ccall $fptr(ctag::Cint)::Cvoid
 end
 
 """
@@ -110,7 +142,10 @@ Returns a pointer to the allocated memory block.
 """
 function collective_alloc(bytes::Int)::Ptr{Cvoid}
     ld_libargo()
-    ptr = ccall((:collective_alloc, libargo_path), Ptr{Cvoid}, (Csize_t,), bytes)
+    fptr = _collective_alloc_fptr[]
+    nbytes = Csize_t(bytes)
+
+    ptr = @_blocking_ccall $fptr(nbytes::Csize_t)::Ptr{Cvoid}
     if ptr == C_NULL
         error("ArgoDSM collective allocation failed for $bytes bytes")
     end
