@@ -806,11 +806,8 @@ function submit(
     end
 
     node = !isnothing(distribution_policy) ? _assign_task(distribution_policy) : node
-    
-    # If MPI shared-memory windows or ArgoDSM arrays are passed as arguments, replace them with their corresponding pointers
-    _args, _kwargs = (!isempty(torcalia_shw) || !isempty(torcalia_dsm)) ? (_parse_shm_args(args...; kwargs...)) : (args, NamedTuple(kwargs))
 
-    task = create_task(func, callback, async_callback, counted, forced_node, priority, _args...; _kwargs...)
+    task = create_task(func, callback, async_callback, counted, forced_node, priority, args...; kwargs...)
 
     task[:mytask] = UInt(pointer_from_objref(task))
     
@@ -1085,15 +1082,11 @@ Executes the specified `task` and handles its completion.
 """
 function work(task::Dict{Symbol, Any})
     _torcalia_tls_set_curr_task(task)
-
-    task[:state] = running; func = task[:f]; args = task[:args]; kwargs = task[:kwargs]
     
-    # Restore arguments containing pointers to MPI shared-memory windows
-    # or ArgoDSM arrays to their original shared-array values
-    _args, _kwargs = (!isempty(torcalia_shw) || !isempty(torcalia_dsm)) ? (_restore_shm_args(args...; kwargs...)) : (args, NamedTuple(kwargs))
+    task[:state] = running; func = task[:f]; args = task[:args]; kwargs = task[:kwargs]
 
     y = try
-        Base.invokelatest(func, _args...; _kwargs...)
+        Base.invokelatest(func, args...; kwargs...)
     catch err
         _task_failed("a task (function `$func`)", err, catch_backtrace())
     end
@@ -1745,7 +1738,7 @@ end
 Sends the serialized `obj` to process `dest` of `comm`.
 """
 function _send(obj, comm::MPI.Comm; dest::Integer, tag::Integer)
-    req = MPI.isend(obj, comm; dest = dest, tag = tag)
+    req = isempty(torcalia_shw) && isempty(torcalia_dsm) ? MPI.isend(obj, comm; dest = dest, tag = tag) : MPI.Isend(_serialize_shm(obj), comm; dest = dest, tag = tag)
 
     while !MPI.Test(req)
         yield()
@@ -2194,107 +2187,114 @@ function _capture_args_deps(task::Dict{Symbol, Any})::Bool
     deps[] > 0
 end
 
-""" 
-    _parse_shm_args(args...; kwargs...)
-
-Recursively scans the provided arguments to identify any MPI shared-memory windows or distributed shared-memory arrays (ArgoDSM)
-and replaces them with their corresponding pointers for transmission to remote MPI processes.
 """
-function _parse_shm_args(args...; kwargs...)
-    """
-        _replace(x)
+    _ShmSerializer{I<:IO}
 
-    Recursively replaces any MPI shared-memory windows or distributed shared-memory 
-    arrays (ArgoDSM) in `x` with their corresponding pointers.
-    """
-    function _replace(x)
-        if x isa Number || x isa String || x isa Type || x === nothing
-            return x
-        end
+Serializes the messages sent to other MPI processes while MPI shared-memory windows or ArgoDSM arrays exist.
 
-        if x isa AbstractArray
-            ptr = UInt(pointer_from_objref(x))
-            
-            haskey(torcalia_shw_local_to_master, ptr) && return torcalia_shw_local_to_master[ptr]
+It writes each shared array in a message, wherever it is (an argument, an element of a collection, a field of a struct,
+a variable captured by a closure, the parent of a view or the result of a task), as a reference to its MPI shared-memory
+window or ArgoDSM array instead of its data. The receiving process reads the reference back as its own array on the same
+memory, with the default deserializer. Other values are serialized as by `Serialization.Serializer`.
 
-            haskey(torcalia_dsm_local_to_master, ptr) && return torcalia_dsm_local_to_master[ptr]
+Its fields are those that `Serialization` reads from any `AbstractSerializer`, as in the `ClusterSerializer` of
+`Distributed`; from Julia 1.14 on, only `Serialization.Serializer` itself has other fields.
+"""
+mutable struct _ShmSerializer{I<:IO} <: Serialization.AbstractSerializer
+    io::I
+    counter::Int
+    table::IdDict{Any, Any}
+    pending_refs::Vector{Int}
+    known_object_data::Dict{UInt64, Any}
+    version::Int
 
-            return x
-        
-        elseif x isa Tuple
-            return Base.map(_replace, x)
-        
-        elseif x isa NamedTuple
-            return Base.map(_replace, x)
-        
-        elseif x isa Dict
-            return Dict(k => _replace(v) for (k,v) in x)
-        
-        elseif isstructtype(typeof(x))
-            fvals = Base.map(f -> _replace(getfield(x, f)), fieldnames(typeof(x)))
-            return (typeof(x))(fvals...)
-        
-        else
-            return x
-        end
-    end
-
-    Base.map(_replace, args), Base.map(_replace, NamedTuple(kwargs))
+    _ShmSerializer(io::I) where {I<:IO} = new{I}(io, 0, IdDict(), Int[], Dict{UInt64, Any}(), Serialization.ser_version)
 end
 
 """
-    _restore_shm_args(args...; kwargs...)
+    _ShwRef
 
-Recursively scans the provided arguments to identify any pointers to MPI shared-memory windows or distributed shared-memory arrays (ArgoDSM)
-and replaces them with their corresponding shared-array values for task execution on the current MPI process.
+Marks, in a serialized message, the reference to an MPI shared-memory window that replaces a shared array.
 """
-function _restore_shm_args(args...; kwargs...)
-    """
-        _restore(x)
-    
-    Recursively restores any pointers to MPI shared-memory windows or distributed 
-    shared-memory arrays (ArgoDSM) in `x` to their corresponding shared-array values.
-    """
-    function _restore(x)
-        if x isa UInt
-            
-            if haskey(torcalia_shw, x)
-                return _get_shared_memwin(x)
-            
-            elseif haskey(torcalia_shw_local_to_master, x)
-                return _get_shared_memwin(torcalia_shw_local_to_master[x])
-            
-            elseif haskey(torcalia_dsm, x)
-                return _get_argo_dsm(x)
-            
-            elseif haskey(torcalia_dsm_local_to_master, x)
-                return _get_argo_dsm(torcalia_dsm_local_to_master[x])
-            else
-                return x
-            end
+struct _ShwRef end
 
-        elseif x isa Number || x isa String || x isa Type || x === nothing
-            return x
+"""
+    _DsmRef
 
-        elseif x isa Tuple
-            return tuple(Base.map(_restore, x)...)
+Marks, in a serialized message, the reference to an ArgoDSM array that replaces a shared array.
+"""
+struct _DsmRef end
 
-        elseif x isa NamedTuple
-            return NamedTuple{keys(x)}(Base.map(_restore, values(x)))
+"""
+    _serialize_shm(obj)::Vector{UInt8}
 
-        elseif x isa Dict
-            return Dict(k => _restore(v) for (k,v) in x)
+Serializes `obj` with a `_ShmSerializer`, in the format that `MPI.deserialize` reads.
+"""
+function _serialize_shm(obj)::Vector{UInt8}
+    io = IOBuffer()
+    s = _ShmSerializer(io)
 
-        elseif isstructtype(typeof(x))
-            fvals = Base.map(f -> _restore(getfield(x, f)), fieldnames(typeof(x)))
-            return (typeof(x))(fvals...)
+    Serialization.writeheader(s)
+    Serialization.serialize(s, obj)
 
-        else
-            return x
-        end
+    take!(io)
+end
+
+"""
+    _shw_ptr(a::Array)::Union{UInt, Nothing}
+
+Returns the pointer that identifies the MPI shared-memory window of `a` on all MPI processes, or `nothing` if `a` is not
+on an MPI shared-memory window.
+"""
+_shw_ptr(a::Array)::Union{UInt, Nothing} = Base.get(torcalia_shw_local_to_master, UInt(pointer_from_objref(a)), nothing)
+
+"""
+    _dsm_ptr(a::Array)::Union{UInt, Nothing}
+
+Returns the pointer that identifies the ArgoDSM array of `a` on all MPI nodes, or `nothing` if `a` is not an ArgoDSM
+array.
+"""
+_dsm_ptr(a::Array)::Union{UInt, Nothing} = Base.get(torcalia_dsm_local_to_master, UInt(pointer_from_objref(a)), nothing)
+
+function Serialization.serialize(s::_ShmSerializer, a::Array)
+    ptr = _shw_ptr(a)
+    ref = _ShwRef
+
+    if isnothing(ptr)
+        ptr = _dsm_ptr(a)
+        ref = _DsmRef
     end
 
-    Base.map(_restore, args), Base.map(_restore, NamedTuple(kwargs))
+    isnothing(ptr) && return invoke(Serialization.serialize, Tuple{Serialization.AbstractSerializer, Array}, s, a)
+
+    Serialization.writetag(s.io, Serialization.OBJECT_TAG)
+    Serialization.serialize(s, ref)
+    Serialization.serialize(s, ptr)
+end
+
+function Serialization.serialize(s::_ShmSerializer, a::SubArray{T, N, A}) where {T, N, A<:Array}
+    isnothing(_shw_ptr(parent(a))) && isnothing(_dsm_ptr(parent(a))) &&
+        return invoke(Serialization.serialize, Tuple{Serialization.AbstractSerializer, SubArray{T, N, A}}, s, a)
+
+    Serialization.serialize_any(s, a)
+end
+
+function Serialization.deserialize(s::Serialization.AbstractSerializer, ::Type{_ShwRef})
+    ptr = Serialization.deserialize(s)::UInt
+    arr = _get_shared_memwin(ptr)
+
+    isnothing(arr) && error("the MPI shared-memory window of a shared array is not available on MPI process $(ctx[].rank)")
+
+    arr
+end
+
+function Serialization.deserialize(s::Serialization.AbstractSerializer, ::Type{_DsmRef})
+    ptr = Serialization.deserialize(s)::UInt
+    arr = _get_argo_dsm(ptr)
+
+    isnothing(arr) && error("the ArgoDSM array of a shared array is not available on MPI process $(ctx[].rank)")
+
+    arr
 end
 
 """
@@ -2336,6 +2336,7 @@ function _free_argo_dsm()
     isempty(torcalia_dsm) && return
 
     empty!(torcalia_dsm)
+    empty!(torcalia_dsm_local_to_master)
 end
 
 """
@@ -2417,6 +2418,7 @@ function _free_shw()
     end
     
     empty!(torcalia_shw)
+    empty!(torcalia_shw_local_to_master)
 end
 
 """

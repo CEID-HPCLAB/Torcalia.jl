@@ -44,6 +44,13 @@ function shw_update!(idx::Int; A)
     Torc.node_id()
 end
 
+struct ShwBox
+    a::Vector{Int}
+end
+
+shw_set!(x, i::Int, v::Int) = (x[i] = v; nothing)
+shw_set_in_dict!(d::Dict, i::Int, v::Int) = (d[:a][i] = v; nothing)
+shw_set_in_box!(b::ShwBox, i::Int, v::Int) = (b.a[i] = v; nothing)
 
 spmd_nodes() = sort([Torc.result(f) for f in Torc.spmd(whereami)])
 spmd_allreduce() = [Torc.result(f) for f in Torc.spmd(allreduce_rank)]
@@ -243,5 +250,29 @@ run_torcalia_tests("distributed") do
         @test Torc.result.(fs) == collect(0:np-1)
         
         @test A == [100 * (i - 1) + 5i for i in 1:np]
+
+        B = Torc.shw_alloc((4,), Int)
+        B .= 0
+
+        Torc.wait(Torc.submit(shw_set!, view(B, 2:3), 1, 2; node = last_node(), forced_node = true))
+        Torc.wait(Torc.submit(shw_set_in_dict!, Dict(:a => B), 3, 3; node = last_node(), forced_node = true))
+        Torc.wait(Torc.submit(shw_set_in_box!, ShwBox(B), 4, 4; node = last_node(), forced_node = true))
+
+        @test B == [0, 2, 3, 4]
+        @test Torc.submit_wait(identity, B; node = last_node(), forced_node = true) === B
+
+        C = Torc.shw_alloc((100_000,), Int)
+
+        @test length(RT._serialize_shm((C,))) < 100
+
+        @test Torc.submit_wait(sum, 1:10; node = last_node()) == 55
+        @test Torc.submit_wait(length, Set([10, 20, 30]); node = last_node()) == 3
+
+        a = Torc.submit(inc, 41; node = last_node())
+        @test Torc.submit_wait(inc, a; node = last_node()) == 43
+
+        r = Ref(0)
+        Torc.wait(Torc.submit(x -> (x[] = 5; nothing), r; node = 0, forced_node = true))
+        @test r[] == 5
     end
 end

@@ -39,6 +39,18 @@ function scale!(X::Vector{Float64}, k::Float64)
     Torc.argo_barrier(1)
 end
 
+struct DsmBox
+    a::Vector{Int}
+end
+
+function write_rank_into(x)
+    rank = Torc.node_id(); x[rank + 1] = rank
+    Torc.argo_barrier(1)
+end
+
+write_rank_dict(d::Dict) = write_rank_into(d[:a])
+write_rank_box(b::DsmBox) = write_rank_into(b.a)
+
 Torc.argo_init(1024 * 1024, 4 * 1024)
 
 run_torcalia_tests("argodsm") do
@@ -89,5 +101,22 @@ run_torcalia_tests("argodsm") do
         Torc.wait([Torc.submit(scale!, X, 1.5; node = k) for k in 0:np-1])
 
         @test all(≈(3.0), X)
+    end
+
+    @testset "ArgoDSM arrays in views, dictionaries, structs and closures" begin
+        A = Torc.pdsm_alloc(np, Int)
+
+        for submit_to in (k -> Torc.submit(write_rank_into, view(A, 1:np); node = k, forced_node = true),
+                          k -> Torc.submit(write_rank_dict, Dict(:a => A); node = k, forced_node = true),
+                          k -> Torc.submit(write_rank_box, DsmBox(A); node = k, forced_node = true),
+                          k -> Torc.submit(() -> write_rank_into(A); node = k, forced_node = true))
+            A .= -1
+
+            Torc.wait([submit_to(k) for k in 0:np-1])
+
+            @test A == collect(0:np-1)
+        end
+
+        @test length(Torc.runtime._serialize_shm((Torc.pdsm_alloc(10_000, Int),))) < 100
     end
 end
