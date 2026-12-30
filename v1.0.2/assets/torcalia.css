@@ -1,0 +1,4 @@
+.torcalia-figure { text-align: center; margin: 1.5em 0; }
+.torcalia-figure figcaption { font-style: italic; margin-top: 0.5em; }
+html.theme--documenter-dark .torcalia-figure .only-light { display: none; }
+html:not(.theme--documenter-dark) .torcalia-figure .only-dark { display: none; }
