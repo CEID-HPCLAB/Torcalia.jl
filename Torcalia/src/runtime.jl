@@ -2492,11 +2492,17 @@ function map(
     args::Tuple = (), 
     kwargs...)
 
-    items = zip(iterables...)
-
-    chunksize = something(chunksize, max(cld(length(items), ctx[].num_procs * TORCALIA_NUM_WORKERS[]), 1))
+        items = zip(iterables...)
 
     _wrapper = x -> func(x..., args...; kwargs...)
+    
+    if isempty(items)
+        empty = Base.promote_op(_wrapper, eltype(items))[]
+
+        return all(x -> size(x) == size(iterables[1]), iterables) ? reshape(empty, size(iterables[1])...) : empty
+    end
+
+    chunksize = something(chunksize, max(cld(length(items), ctx[].num_procs * TORCALIA_NUM_WORKERS[]), 1))
     
     futures = if chunksize == 1
         [submit(_wrapper, x; node = node, counted = counted, forced_node = forced_node, priority = priority) for x in items]

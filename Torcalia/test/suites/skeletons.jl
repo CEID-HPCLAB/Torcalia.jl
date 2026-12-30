@@ -43,6 +43,9 @@ run_torcalia_tests("skeletons") do
     @testset "map" begin
         @test Torc.map(plus, 1:4, 1:3) == [2, 4, 6]
 
+        @test Torc.map(square, Int[]) isa Vector{Int}
+        @test Torc.map(square, zeros(Int, 0, 3)) isa Matrix{Int}
+
         data = 1:1_000
         
         @test Torc.map(square, data) == data .^ 2
