@@ -104,10 +104,19 @@ h = Torc.submit(() -> Torc.result(f) + 1)      # fails if h runs on another MPI 
 
 ### Child Tasks
 
-Before the runtime shuts down, the main function implicitly waits for the tasks that it submitted and did not wait for. This implicit wait does not extend to the tasks that those tasks submit: a task should wait for its child tasks, e.g., with `wait()`, since child tasks that are still pending when the main function returns may never be executed.
+When the main function returns, the runtime executes the tasks that the main function submitted but did not wait for, before it shuts down. It does not do the same for the tasks submitted by other tasks: a task should wait for the tasks that it submits, e.g., with `wait()`, or they may never be executed.
+
+```julia
+child(x) = println(x)
+parent(x) = (Torc.submit(child, x); Torc.wait())    # without wait(), child may never be executed
+
+Torc.init() do
+    Torc.submit(parent, 1)    # executed before shutdown, even without wait()
+end
+```
 
 !!! note
-    Waiting for all pending tasks before the runtime shuts down is planned for a future release.
+    Executing all pending tasks before the runtime shuts down is planned for a future release.
 
 ### Concurrency
 
