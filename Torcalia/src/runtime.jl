@@ -1214,11 +1214,15 @@ function handle_completed_task(task::Dict{Symbol, Any})
         end
 
     else
-        task[:type] = "answer"; dest = task[:homenode]
+        # The child tasks that `task` did not wait for still refer to its descriptor, so the answer is a separate message
+        answer = Dict{Symbol, Any}()
+        answer[:type] = "answer"; answer[:mytask] = task[:mytask]; answer[:out] = task[:out]
+        answer[:start_t] = task[:start_t]; answer[:end_t] = task[:end_t]
+
+        # Only a task with child tasks that are still running is read again, when they complete
+        (task[:deps]::Threads.Atomic{UInt})[] == 0 || _set_completed!(task)
         
-        Base.filter!(((k,_),) -> k in (:type, :mytask, :out, :start_t, :end_t), task)
-        
-        _send(task, ctx[].comm; dest = dest, tag = TORCALIA_MANAGER_TAG)
+        _send(answer, ctx[].comm; dest = task[:homenode], tag = TORCALIA_MANAGER_TAG)
     end
 end
 
