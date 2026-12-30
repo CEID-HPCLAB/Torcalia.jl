@@ -2158,20 +2158,28 @@ function _capture_args_deps(task::Dict{Symbol, Any})::Bool
     deps[] > 0
 end
 
-# _ShwSerializer{I<:IO}
-#
-# Serializes the messages sent to other MPI processes while MPI shared-memory windows exist.
-#
-# The methods of `Serialization` read the fields of the serializer, which differ between Julia versions (Julia 1.14 replaces
-# `table`), so this type takes them from `Serialization.Serializer` when the package is loaded.
-@eval mutable struct _ShwSerializer{I<:IO} <: Serialization.AbstractSerializer
-    $([n === :io ? :(io::I) : :($n::$T) for (n, T) in zip(fieldnames(Serialization.Serializer), fieldtypes(Serialization.Serializer))]...)
+"""
+    _ShwSerializer{I<:IO}
 
-    function _ShwSerializer(io::I) where {I<:IO}
-        s = Serialization.Serializer(io)
+Serializes the messages sent to other MPI processes while MPI shared-memory windows exist.
 
-        new{I}($([n === :io ? :io : :(getfield(s, $(QuoteNode(n)))) for n in fieldnames(Serialization.Serializer)]...))
-    end
+It writes each shared array in a message, wherever it is (an argument, an element of a collection, a field of a struct,
+a variable captured by a closure, the parent of a view or the result of a task), as a reference to its window instead of
+its data. The receiving process reads the reference back as its own array on the same window, with the default
+deserializer. Other values are serialized as by `Serialization.Serializer`.
+
+Its fields are those that `Serialization` reads from any `AbstractSerializer`, as in the `ClusterSerializer` of
+`Distributed`; from Julia 1.14 on, only `Serialization.Serializer` itself has other fields.
+"""
+mutable struct _ShwSerializer{I<:IO} <: Serialization.AbstractSerializer
+    io::I
+    counter::Int
+    table::IdDict{Any, Any}
+    pending_refs::Vector{Int}
+    known_object_data::Dict{UInt64, Any}
+    version::Int
+
+    _ShwSerializer(io::I) where {I<:IO} = new{I}(io, 0, IdDict(), Int[], Dict{UInt64, Any}(), Serialization.ser_version)
 end
 
 """
