@@ -115,6 +115,33 @@ end
         @test occursin("requires at least 2 threads", output)
     end
 
+    @testset "a remote task may complete before the child tasks that it did not wait for" begin
+        # The child runs on the process of its parent (1) or on another one (2), but not on that of the main function, whose
+        # only worker is busy
+        for child_node in (1, 2)
+            code = """
+                import Torcalia as Torc
+
+                child() = (sleep(0.5); println("child ran"))
+                parent(node) = (Torc.submit(child; node = node, forced_node = true); nothing)
+
+                Torc.init() do
+                    Torc.wait(Torc.submit(parent, $child_node; node = 1, forced_node = true))
+
+                    sleep(2)
+                    println("main done")
+                end
+            """
+
+            status, output = run_program(code, 3; timeout = 120)
+
+            status == :passed || println(output)
+
+            @test status == :passed
+            @test occursin("child ran", output) && occursin("main done", output)
+        end
+    end
+
     @testset "tasks that the main function did not wait for are executed" begin
         # Without the implicit wait at the end of the main function, the tasks queued on rank 0 were lost at shutdown
         code = """
