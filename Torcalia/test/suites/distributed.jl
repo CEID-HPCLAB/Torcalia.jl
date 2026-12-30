@@ -60,6 +60,7 @@ counts(nodes, np) = [count(==(k), nodes) for k in 0:np-1]
 inc(x::Int)::Int = x + 1
 inc(f::Torc.Future)::Int = Torc.result(f) + 1
 dep_input(f::Torc.Future) = (Torc.input(f), Torc.result(f))
+slow_inc(x::Int)::Int = (sleep(0.5); x + 1)
 
 run_torcalia_tests("distributed") do
     np = Torc.num_nodes()
@@ -235,6 +236,14 @@ run_torcalia_tests("distributed") do
         @test g isa Torc.Future && Torc.result(g) == 40 && g.desc[:state] == RT.completed
         @test !haskey(g.desc, :dependent) && !haskey(g.desc, :completed)
         @test_throws ErrorException Torc.input(g)
+        
+        p = Torc.submit(slow_inc, 0; node = 0, forced_node = true)
+        q = deserialize(IOBuffer(take!(let io = IOBuffer(); serialize(io, p); io end)))
+
+        @test_throws ErrorException Torc.wait(q)
+        @test_throws ErrorException Torc.result(q)
+
+        Torc.wait(p)
     end
 
     @testset "MPI shared-memory windows" begin
