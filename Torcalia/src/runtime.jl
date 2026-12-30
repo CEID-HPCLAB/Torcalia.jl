@@ -777,10 +777,7 @@ function submit(
 
     node = !isnothing(distribution_policy) ? _assign_task(distribution_policy) : node
     
-    # If MPI shared-memory windows are passed as arguments, replace them with their corresponding pointers
-    _args, _kwargs = !isempty(torcalia_shw) ? (_parse_shw_args(args...; kwargs...)) : (args, NamedTuple(kwargs))
-
-    task = create_task(func, callback, async_callback, counted, forced_node, priority, _args...; _kwargs...)
+    task = create_task(func, callback, async_callback, counted, forced_node, priority, args...; kwargs...)
 
     task[:mytask] = UInt(pointer_from_objref(task))
     
@@ -1055,15 +1052,11 @@ Executes the specified `task` and handles its completion.
 """
 function work(task::Dict{Symbol, Any})
     _torcalia_tls_set_curr_task(task)
-
-    task[:state] = running; func = task[:f]; args = task[:args]; kwargs = task[:kwargs]
     
-    # Restore arguments containing pointers to MPI shared-memory windows
-    # to their original shared-array values
-    _args, _kwargs = !isempty(torcalia_shw) ? (_restore_shw_args(args...; kwargs...)) : (args, NamedTuple(kwargs))
+    task[:state] = running; func = task[:f]; args = task[:args]; kwargs = task[:kwargs]
 
     y = try
-        Base.invokelatest(func, _args...; _kwargs...)
+        Base.invokelatest(func, args...; kwargs...)
     catch err
         _task_failed("a task (function `$func`)", err, catch_backtrace())
     end
@@ -1715,7 +1708,8 @@ end
 Sends the serialized `obj` to process `dest` of `comm`.
 """
 function _send(obj, comm::MPI.Comm; dest::Integer, tag::Integer)
-    req = MPI.isend(obj, comm; dest = dest, tag = tag)
+    # While MPI shared-memory windows exist, the shared arrays in `obj` are sent as references to their windows
+    req = isempty(torcalia_shw) ? MPI.isend(obj, comm; dest = dest, tag = tag) : MPI.Isend(_serialize_shw(obj), comm; dest = dest, tag = tag)
 
     while !MPI.Test(req)
         yield()
@@ -2164,89 +2158,75 @@ function _capture_args_deps(task::Dict{Symbol, Any})::Bool
     deps[] > 0
 end
 
-""" 
-    _parse_shw_args(args...; kwargs...)
+# _ShwSerializer{I<:IO}
+#
+# Serializes the messages sent to other MPI processes while MPI shared-memory windows exist.
+#
+# The methods of `Serialization` read the fields of the serializer, which differ between Julia versions (Julia 1.14 replaces
+# `table`), so this type takes them from `Serialization.Serializer` when the package is loaded.
+@eval mutable struct _ShwSerializer{I<:IO} <: Serialization.AbstractSerializer
+    $([n === :io ? :(io::I) : :($n::$T) for (n, T) in zip(fieldnames(Serialization.Serializer), fieldtypes(Serialization.Serializer))]...)
 
-Recursively scans the provided arguments to identify any MPI shared-memory windows 
-and replaces them with their corresponding pointers for transmission to remote MPI processes.
-"""
-function _parse_shw_args(args...; kwargs...)
-    """
-        _replace(x)
+    function _ShwSerializer(io::I) where {I<:IO}
+        s = Serialization.Serializer(io)
 
-    Recursively replaces any MPI shared-memory windows in `x` with their corresponding pointers.
-    """
-    function _replace(x)
-        if x isa Number || x isa String || x isa Type || x === nothing
-            return x
-        end
-
-        if x isa AbstractArray
-            ptr = UInt(pointer_from_objref(x))
-            return haskey(torcalia_local_to_master, ptr) ? torcalia_local_to_master[ptr] : x
-        
-        elseif x isa Tuple
-            return Base.map(_replace, x)
-        
-        elseif x isa NamedTuple
-            return Base.map(_replace, x)
-        
-        elseif x isa Dict
-            return Dict(k => _replace(v) for (k,v) in x)
-        
-        elseif isstructtype(typeof(x))
-            fvals = Base.map(f -> _replace(getfield(x, f)), fieldnames(typeof(x)))
-            return (typeof(x))(fvals...)
-        
-        else
-            return x
-        end
+        new{I}($([n === :io ? :io : :(getfield(s, $(QuoteNode(n)))) for n in fieldnames(Serialization.Serializer)]...))
     end
-
-    Base.map(_replace, args), Base.map(_replace, NamedTuple(kwargs))
 end
 
 """
-    _restore_shw_args(args...; kwargs...)
+    _ShwRef
 
-Recursively scans the provided arguments to identify any pointers to MPI shared-memory windows
-and replaces them with their corresponding shared-array values for task execution on the current MPI process.
+Marks, in a serialized message, the reference to an MPI shared-memory window that replaces a shared array.
 """
-function _restore_shw_args(args...; kwargs...)
-    """
-        _restore(x)
-    
-    Recursively restores any pointers to MPI shared-memory windows in `x` to their corresponding shared-array values.
-    """
-    function _restore(x)
-        if x isa UInt && haskey(torcalia_shw, x)
-            return _get_shared_memwin(x)
+struct _ShwRef end
 
-        elseif x isa UInt && haskey(torcalia_local_to_master, x)
-            return _get_shared_memwin(torcalia_local_to_master[x])
+"""
+    _serialize_shw(obj)::Vector{UInt8}
 
-        elseif x isa Number || x isa String || x isa Type || x === nothing
-            return x
+Serializes `obj` with a `_ShwSerializer`, in the format that `MPI.deserialize` reads.
+"""
+function _serialize_shw(obj)::Vector{UInt8}
+    io = IOBuffer()
+    s = _ShwSerializer(io)
 
-        elseif x isa Tuple
-            return tuple(Base.map(_restore, x)...)
+    Serialization.writeheader(s)
+    Serialization.serialize(s, obj)
 
-        elseif x isa NamedTuple
-            return NamedTuple{keys(x)}(Base.map(_restore, values(x)))
+    take!(io)
+end
 
-        elseif x isa Dict
-            return Dict(k => _restore(v) for (k,v) in x)
+"""
+    _shw_ptr(a::Array)::Union{UInt, Nothing}
 
-        elseif isstructtype(typeof(x))
-            fvals = Base.map(f -> _restore(getfield(x, f)), fieldnames(typeof(x)))
-            return (typeof(x))(fvals...)
+Returns the pointer that identifies the MPI shared-memory window of `a` on all MPI processes, or `nothing` if `a` is not a
+shared array.
+"""
+_shw_ptr(a::Array)::Union{UInt, Nothing} = Base.get(torcalia_local_to_master, UInt(pointer_from_objref(a)), nothing)
 
-        else
-            return x
-        end
-    end
+function Serialization.serialize(s::_ShwSerializer, a::Array)
+    ptr = _shw_ptr(a)
 
-    Base.map(_restore, args), Base.map(_restore, NamedTuple(kwargs))
+    isnothing(ptr) && return invoke(Serialization.serialize, Tuple{Serialization.AbstractSerializer, Array}, s, a)
+
+    Serialization.writetag(s.io, Serialization.OBJECT_TAG)
+    Serialization.serialize(s, _ShwRef)
+    Serialization.serialize(s, ptr)
+end
+
+function Serialization.serialize(s::_ShwSerializer, a::SubArray{T, N, A}) where {T, N, A<:Array}
+    isnothing(_shw_ptr(parent(a))) && return invoke(Serialization.serialize, Tuple{Serialization.AbstractSerializer, SubArray{T, N, A}}, s, a)
+
+    Serialization.serialize_any(s, a)
+end
+
+function Serialization.deserialize(s::Serialization.AbstractSerializer, ::Type{_ShwRef})
+    ptr = Serialization.deserialize(s)::UInt
+    arr = _get_shared_memwin(ptr)
+
+    isnothing(arr) && error("the MPI shared-memory window of a shared array is not available on MPI process $(ctx[].rank)")
+
+    arr
 end
 
 """
@@ -2286,6 +2266,7 @@ function _free_shw()
     end
     
     empty!(torcalia_shw)
+    empty!(torcalia_local_to_master)
 end
 
 """
